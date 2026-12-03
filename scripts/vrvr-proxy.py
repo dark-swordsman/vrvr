@@ -386,9 +386,11 @@ class SabrError(Exception):
 class SabrSession:
     """One video at one height cap: a worker process plus the segments built from its fragments."""
 
-    def __init__(self, mgr, sid, url, cap, min_height=0):
+    def __init__(self, mgr, sid, url, cap, min_height=0, cookies=None):
         self.mgr = mgr
         self.min_height = min_height
+        self.cookies = cookies  # --cookies-from-browser spec, or None (the default: no cookies)
+        self.cookie_switched = False  # tokens_rejected already moved this session to cookies
         self.sid = sid
         self.url = url
         self.cap = cap
@@ -425,6 +427,8 @@ class SabrSession:
                "--vcodec", "avc1,vp9" if self.cap <= 1080 else "vp9,avc1"]
         if self.min_height and not self.ready:
             cmd += ["--min-height", str(self.min_height)]
+        if self.cookies:
+            cmd += ["--cookies-from-browser", self.cookies]
         self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                      text=True, encoding="utf-8", errors="replace", bufsize=1, **NO_WINDOW)
         proc = self.proc
@@ -434,6 +438,23 @@ class SabrSession:
     def _read_stderr(self, proc):
         for line in proc.stderr:
             self.log("worker: %s", line.rstrip()[:300])
+            if "GVS PO Token" in line and "invalid" in line and proc is self.proc:
+                self.tokens_rejected()
+
+    def tokens_rejected(self):
+        """YouTube rejects the anonymous streaming (GVS) tokens: with cookies on, start the worker
+        again signed in, once per session. Signed-in streams get tokens bound to the account."""
+        spec = None if self.cookies or self.cookie_switched else self.mgr.cookie_spec()
+        if not spec:
+            return
+        with self.cond:
+            if self.cookie_switched:
+                return
+            self.cookie_switched = True
+            self.cookies = spec
+            self.log("YouTube rejects the anonymous streaming tokens; trying again with cookies")
+            self.restart_worker("tokens rejected", failure=False)
+            self.cond.notify_all()
 
     def _read_events(self, proc):
         for line in proc.stdout:
@@ -793,6 +814,9 @@ class SabrManager:
                  prebuild=2, max_restarts=3, restart_window=600, idle_stop=120, idle_delete=600,
                  disk_cap=5 << 30, keep=300):
         self.root, self.worker, self.deps, self.ffmpeg, self.chunk, self.log = root, worker, deps, ffmpeg, chunk, log
+        # the --cookies-from-browser spec a session may switch to when YouTube rejects its anonymous
+        # tokens, or None (cookies off or paused); set by main() from the resolver
+        self.cookie_spec = lambda: None
         self.ahead, self.wait, self.stall, self.start_timeout = ahead, wait, stall, start_timeout
         self.prebuild, self.max_restarts, self.restart_window = prebuild, max_restarts, restart_window
         self.idle_stop, self.idle_delete, self.disk_cap = idle_stop, idle_delete, disk_cap
@@ -805,10 +829,11 @@ class SabrManager:
         os.makedirs(root, exist_ok=True)
         threading.Thread(target=self._reaper, daemon=True).start()
 
-    def open(self, url, cap, min_height=0):
+    def open(self, url, cap, min_height=0, cookies=None):
         """Return the session id for (video, cap), starting a session if needed. Raises SabrError.
 
-        min_height: only start when the video has at least this height (error kind "low")."""
+        min_height: only start when the video has at least this height (error kind "low").
+        cookies: a --cookies-from-browser spec for a new session's worker (None: without)."""
         vid = youtube_id(url)
         if not vid:
             raise SabrError("no YouTube video id in %s" % url)
@@ -821,7 +846,7 @@ class SabrManager:
             fresh = s is None
             if fresh:
                 s = self.sessions[sid] = SabrSession(self, sid, "https://www.youtube.com/watch?v=" + vid, cap,
-                                                     min_height)
+                                                     min_height, cookies)
             s.last_access = time.monotonic()
         if fresh:
             try:
@@ -1304,12 +1329,36 @@ class Resolver:
             return result, detail
 
     def sabr_link(self, url, cap, min_height=0):
+        """Start (or reuse) a restream. It runs without cookies; when YouTube answers with its
+        sign-in check ("confirm you're not a bot") and cookies are on, it tries once more with them."""
         started = time.time()
         try:
             sid = self.sabr.open(url, cap, min_height)
         except SabrError as exc:
-            return None, "sabr %dp: %s (%.1f s)" % (cap, str(exc)[:200], time.time() - started)
+            note = "sabr %dp: %s (%.1f s)" % (cap, str(exc)[:200], time.time() - started)
+            spec = self.cookies
+            if not (spec and ACCOUNT_LIMIT.search(str(exc)) and time.time() >= self.cookies_off_until):
+                return None, note
+            started = time.time()
+            try:
+                sid = self.sabr.open(url, cap, min_height, cookies=spec)
+            except SabrError as exc2:
+                if ACCOUNT_LIMIT.search(str(exc2)):
+                    self.limit_cookies()
+                return None, "%s; sabr with cookies: %s (%.1f s)" % (note, str(exc2)[:200], time.time() - started)
+            return ("%s/sabr/%s/index.m3u8" % (self.sabr_base, sid),
+                    "%s; sabr with cookies: ok (%.1f s)" % (note, time.time() - started))
         return "%s/sabr/%s/index.m3u8" % (self.sabr_base, sid), "sabr %dp: ok (%.1f s)" % (cap, time.time() - started)
+
+    def limit_cookies(self):
+        """YouTube limited the cookie account: no cookies for COOKIE_COOLDOWN."""
+        self.cookies_off_until = time.time() + COOKIE_COOLDOWN
+        try:
+            os.makedirs(os.path.dirname(self.state_file), exist_ok=True)
+            with open(self.state_file, "w") as f:
+                f.write("%d\n" % self.cookies_off_until)
+        except OSError:
+            pass
 
     def resolve_youtube(self, url, avpro, vrc_cap, q="auto"):
         attempts, notes = [], []
@@ -1366,13 +1415,7 @@ class Resolver:
             if not link:
                 notes.append("%s: %s" % (name, detail))
                 if cookies and ACCOUNT_LIMIT.search(detail):
-                    self.cookies_off_until = time.time() + COOKIE_COOLDOWN
-                    try:
-                        os.makedirs(os.path.dirname(self.state_file), exist_ok=True)
-                        with open(self.state_file, "w") as f:
-                            f.write("%d\n" % self.cookies_off_until)
-                    except OSError:
-                        pass
+                    self.limit_cookies()
                 continue
             status = self.probe(link)
             kind = "hls" if "/manifest/" in link else "mp4"
@@ -1653,6 +1696,8 @@ def main():
             server.sabr = SabrManager(args.sabr_dir, worker, args.deps, args.ffmpeg, args.chunk, log,
                                       wait=args.sabr_wait, disk_cap=int(args.sabr_disk_gb * (1 << 30)),
                                       keep=args.sabr_keep)
+            res = server.resolver
+            server.sabr.cookie_spec = lambda: res.cookies if time.time() >= res.cookies_off_until else None
         else:
             sys.stderr.write("vrvr-sabr-worker not found next to %s: SABR off\n" % here)
     server.resolver.pot_url = args.pot_url

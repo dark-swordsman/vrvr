@@ -33,7 +33,7 @@ var (
 	reIPv6     = regexp.MustCompile(`(?i)\b(?:[0-9a-f]{1,4}:){2,7}(?::|[0-9a-f]{1,4})(?:[0-9a-f:]*)`)
 	reGV       = regexp.MustCompile(`(?i)https?://[\w.-]*googlevideo\.com[^\s"'<>]*`)
 	reGVItag   = regexp.MustCompile(`(?i)[?&/]itag[=/](\d+)`)
-	reSecretKV = regexp.MustCompile(`(?i)\b(po_?token|visitor_?data|visitor_?id|visitorData|signature|access_token|refresh_token|api_?key|SAPISID|APISID|HSID|SSID|SID|LOGIN_INFO|VISITOR_INFO1_LIVE|VISITOR_PRIVACY_METADATA|YSC|PREF|__Secure-[\w-]+)(["']?\s*[:=]\s*["']?)([^\s&"',;)\]}]+)`)
+	reSecretKV = regexp.MustCompile(`(?i)\b(po_?token|integrity_?token|visitor_?data|visitor_?id|visitorData|signature|access_token|refresh_token|api_?key|SAPISID|APISID|HSID|SSID|SID|LOGIN_INFO|VISITOR_INFO1_LIVE|VISITOR_PRIVACY_METADATA|YSC|PREF|__Secure-[\w-]+)(["']?\s*[:=]\s*["']?)([^\s&"',;)\]}]+)`)
 	reURLKV    = regexp.MustCompile(`([?&](?:pot|sig|lsig|n|si|pp|ei|ip|key|token|sid)=)[^\s&"'#:]+`)
 	reCookieH  = regexp.MustCompile(`(?im)^(.*\b(?:set-)?cookie\s*:\s*).*$`)
 	reAuthH    = regexp.MustCompile(`(?i)\b(authorization\s*:\s*|bearer\s+)\S+`)

@@ -301,6 +301,9 @@ class Worker:
                 "youtubepot-bgutilhttp": {"base_url": [a.pot_url]},
             },
         }
+        if a.cookies_from_browser:
+            browser, _, profile = a.cookies_from_browser.partition(":")  # profile may hold C:\…
+            params["cookiesfrombrowser"] = (browser.lower(), profile or None, None, None)
         threading.Thread(target=self.read_stdin, daemon=True).start()
         with yt_dlp.YoutubeDL(params) as ydl:
             t0 = time.monotonic()
@@ -469,6 +472,9 @@ def main():
     ap.add_argument("--retries", type=int, default=3, help="consecutive stream failures before giving up")
     ap.add_argument("--deps", default=DEPS)
     ap.add_argument("--pot-url", default="http://127.0.0.1:4416")
+    ap.add_argument("--cookies-from-browser", metavar="BROWSER[:PROFILE]",
+                    help="sign in with the browser's YouTube cookies (as yt-dlp's option; the proxy passes it "
+                         "only after a cookie-less start hit YouTube's sign-in check)")
     a = ap.parse_args()
     a.start_us = int(a.start * 1e6)
     a.ytdlp_zip = os.path.join(a.deps, "sabr-py/yt-dlp.zip")

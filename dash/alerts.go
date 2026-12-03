@@ -51,9 +51,27 @@ var (
 	okAgain   = regexp.MustCompile(`: ready: |: fill from |served after|-> ok$`)
 )
 
+// cookieFailed: a resolve line whose "cookies:" attempt (not "no cookies:") or "sabr with
+// cookies:" didn't get a link, for a reason other than YouTube limiting the account (its own alert).
+var cookieTry = regexp.MustCompile(`(?:: |; )(?:mp4 )?(?:sabr with )?cookies: ([^;]*)`)
+
+func cookieFailed(m string) bool {
+	if !strings.HasPrefix(m, "resolve (") || strings.Contains(m, "account limited") {
+		return false
+	}
+	for _, c := range cookieTry.FindAllStringSubmatch(m, -1) {
+		r := c[1]
+		if !strings.HasPrefix(r, "hls link ok") && !strings.HasPrefix(r, "mp4 link ok") && !strings.HasPrefix(r, "ok") &&
+			!strings.Contains(r, "answered") && !strings.Contains(strings.ToLower(r), "confirm you") {
+			return true
+		}
+	}
+	return false
+}
+
 var logRules = []logRule{
 	{"proxy", "error", "YouTube is rejecting our PO tokens",
-		"The PO token server is handing out bad tokens. Check its 'homepage' lines: {pot}. See README.md, PO token helper.",
+		"YouTube refuses the PO token server's tokens. If the token server's log shows \"Generated IntegrityToken\" lines, it works and YouTube distrusts the network's address: with YouTube cookies on, the restream switches to signed-in tokens by itself. Otherwise check its 'homepage' lines: {pot}.",
 		re(`GVS PO Token|Error fetching PO Token`), okAgain, 0, 0},
 	{"pot", "error", "PO token server can't fetch YouTube's homepage",
 		"Its fallback tokens get rejected, so restreams stall. Check the full error: {pot}. scripts/vrvr-bgutil-patch.py covers the oversized-headers case.",
@@ -64,9 +82,15 @@ var logRules = []logRule{
 	{"proxy", "error", "Restream gave up on a video",
 		"Out of worker restarts (3 in 10 min); the player gets 503 for this video until then. Look at the sabr lines before it: {proxy}",
 		re(`^sabr [^/ ]+: (worker \w+, \d+ restarts in \d+ min already|formats changed after a worker restart)`), regexp.MustCompile(`: ready: `), 0, 0},
+	{"proxy", "warn", "YouTube asked the restream to sign in (bot check)",
+		"YouTube's \"confirm you're not a bot\" check, usually because of the network's address. With YouTube cookies on, the restream tries again signed in; without, the video falls back to YouTube's HLS (up to 1080p). Turn on cookies, or wait a while. The sabr lines: {proxy}",
+		re(`worker error \(limit\)`), okAgain, 0, 0},
 	{"proxy", "error", "Restream worker crashed or reported an error",
 		"The worker lines: {proxy}",
-		re(`worker error \(|worker exited \(`), okAgain, 0, 0},
+		func(m string) bool {
+			return (strings.Contains(m, "worker error (") && !strings.Contains(m, "worker error (limit)")) ||
+				strings.Contains(m, "worker exited (")
+		}, okAgain, 0, 0},
 	{"proxy", "error", "A video lookup failed (VRChat got no link)",
 		"The resolve line lists every attempt and why it failed: {proxy}",
 		re(`-> FAILED$`), regexp.MustCompile(`-> ok$`), 0, 0},
@@ -85,6 +109,9 @@ var logRules = []logRule{
 	{"proxy", "warn", "Fell back to 360p MP4",
 		"Neither the restream nor HLS worked for this video. The resolve line: {proxy}",
 		re(`progressive: mp4 link ok.*-> ok$`), nil, 0, 0},
+	{"proxy", "warn", "YouTube cookies didn't work for a lookup",
+		"yt-dlp couldn't use the cookies (Firefox profile not found, cookies unreadable, signed out of YouTube); that lookup went on without them. The error is in the resolve line's \"cookies:\" part: {proxy}. The YouTube cookies switch's note shows which profile it reads.",
+		cookieFailed, nil, 0, 0},
 	{"proxy", "warn", "YouTube is limiting the cookie account",
 		"Lookups run without cookies until the cooldown in the line ends.",
 		re(`account limited`), nil, 0, 0},

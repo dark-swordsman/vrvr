@@ -23,6 +23,10 @@ Start with **Alerts** at the top of the dashboard: each alert says what broke, s
 
 **"YouTube is rejecting our PO tokens" or "PO token server can't fetch YouTube's homepage".** The token server is out of step with a YouTube change. Update components now, then restart the token server. If it stays, a newer version of the app is probably needed.
 
+**"YouTube asked the restream to sign in (bot check)".** YouTube wants proof you're not a bot, usually because of your network's address; the 4K restream runs without cookies, so it gets stopped there and the video plays from YouTube's HLS (up to 1080p) instead. With **YouTube cookies** on, the restream tries again signed in. Otherwise wait a while; it often clears by itself.
+
+**"YouTube cookies didn't work for a lookup".** yt-dlp couldn't use Firefox's cookies (profile not found, cookies unreadable, or signed out of YouTube). The video still plays, without them. The YouTube cookies switch's note shows which Firefox profile it reads; sign in to YouTube in that profile.
+
 **Restream stalls or keeps restarting.** Usually YouTube throttling; it recovers by itself when data flows again. Quality → HLS avoids the restream (up to 1080p).
 
 **"YouTube is limiting the cookie account".** YouTube flagged the signed-in account. Lookups run without cookies for an hour; consider turning cookies off.
