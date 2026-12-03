@@ -34,7 +34,7 @@ import (
 	"vrvr/dash"
 )
 
-const version = "0.1.0-alpha.5"
+const version = "0.1.0-alpha.6"
 
 func main() {
 	// deno checks for its own updates daily (dl.deno.land); the app updates deno itself, and
