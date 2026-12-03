@@ -4,11 +4,12 @@
 The stub (VRChat's Tools/yt-dlp.exe) asks GET /api/getvideo?url=...&avpro=...&format=...
 and plays whatever link comes back:
 
-- YouTube above 1080p: a SABR restream session (/sabr/<id>-<cap>/, fetched by
-  vrvr-sabr-worker, served as a seekable HLS VOD of interleaved fMP4 fragments,
-  which Proton's media stack (winegstreamer) plays smoothly);
-- otherwise YouTube's HLS with the browser's cookies (when enabled), then
-  without, then a SABR session at 1080p, then progressive MP4, each link
+- YouTube (quality auto, AVPro players): a SABR restream session at the
+  player's cap (/sabr/<id>-<cap>/, fetched by vrvr-sabr-worker, served as a
+  seekable HLS VOD of interleaved fMP4 fragments, which Proton's media stack
+  (winegstreamer) plays smoothly);
+- when that fails, or with quality hls: YouTube's HLS with the browser's
+  cookies (when enabled), then without, then progressive MP4, each link
   test-fetched. YouTube HLS links go out through the HLS relay
   (/hls-relay/<id>/): the proxy serves the playlist and fetches segments ahead
   of the player, racing a second request when YouTube is slow to answer one;
@@ -1184,13 +1185,14 @@ FAIL_TTL = 120          # don't retry a failed lookup sooner than this
 OTHER_OK_TTL = 60       # non-YouTube: only dedupe a looping player
 COOKIE_COOLDOWN = 3600  # skip cookies this long after YouTube limits the account
 # Quality setting, chosen on the dashboard or by hand, read on every lookup:
-#   auto: SABR restream above 1080p, HLS up to 1080p, 360p MP4 last
+#   auto: SABR restream (fMP4) at the player's cap, at any height; if it fails, HLS (max 1080p),
+#         then 360p MP4. YouTube's own HLS is MPEG-TS, which smears in Proton (lost keyframes);
+#         the restream doesn't. AVPro only: the Unity player gets HLS/MP4 as with hls.
 #   hls:  no restream; HLS up to VRChat's cap (max 1080p), 360p MP4 last
 #   mp4:  always YouTube's combined 360p MP4 (format 18), like VRChat's own yt-dlp
-#   sabr: SABR restream (fMP4) at the player's cap, also at 1080p and below; auto's chain if it fails.
-#         YouTube's own HLS is MPEG-TS, which smears in Proton (lost keyframes); the restream doesn't.
+# "sabr" (the old Restream setting, now what auto does) reads as auto.
 QUALITY_FILE = os.path.join(app_dir("state"), "quality")
-QUALITIES = ("auto", "hls", "mp4", "sabr")
+QUALITIES = ("auto", "hls", "mp4")
 
 
 def quality():
@@ -1203,7 +1205,7 @@ def quality():
 
 # Forced height (dashboard "Force resolution"): 0 (off), 1440 or 2160. Raises the player's own
 # cap (USharpVideo asks for 720p, VideoTXL for 1080p), so the SABR restream can go above 1080p.
-# Only for AVPro with quality auto or sabr; hls and mp4 ignore it.
+# Only for AVPro with quality auto; hls and mp4 ignore it.
 FORCE_FILE = os.path.join(app_dir("state"), "force-height")
 
 
@@ -1305,7 +1307,7 @@ class Resolver:
         youtube = bool(YOUTUBE.match(url))
         cap = height_cap(fmt)  # VRChat's own cap; HLS lookups clamp it to --max-height
         q = quality() if youtube else "auto"
-        force = force_height() if youtube and avpro and q in ("auto", "sabr") else 0
+        force = force_height() if youtube and avpro and q == "auto" else 0
         if force > cap:
             cap = force
         key = (url, avpro, cap if youtube else fmt, q)
@@ -1367,13 +1369,6 @@ class Resolver:
     def resolve_youtube(self, url, avpro, vrc_cap, q="auto"):
         attempts, notes = [], []
         cap = min(vrc_cap, self.max_height)
-        sabr = self.sabr if avpro and q in ("auto", "sabr") else None
-        if sabr and q == "sabr" and vrc_cap <= 1080:
-            link, note = self.sabr_link(url, vrc_cap)
-            notes.append(note)
-            if link:
-                return link, "; ".join(notes)
-            sabr = None  # don't try it again below
         if q == "mp4":
             # Same file VRChat's own yt-dlp picks; cookies first, as for every other lookup.
             fmt = FORMAT_PROGRESSIVE.replace("[height<=?{cap}]", "[height<=?360]")
@@ -1381,11 +1376,10 @@ class Resolver:
                 attempts.append(("mp4 cookies", True, fmt))
             attempts.append(("mp4 no cookies", False, fmt))
             return self.try_attempts(url, attempts, notes, cap)
-        if sabr and vrc_cap > 1080:
-            # Above 1080p YouTube has nothing but SABR.
-            # Restream quality takes whatever the video has (also 1080p); auto only goes above 1080p.
-            link, note = self.sabr_link(url, min(vrc_cap, self.sabr_max_height),
-                                        min_height=0 if q == "sabr" else 1081)
+        if self.sabr and avpro and q == "auto":
+            # The restream first, at any height (above 1080p YouTube has nothing else); HLS, then
+            # 360p MP4 only when it fails.
+            link, note = self.sabr_link(url, min(vrc_cap, self.sabr_max_height))
             notes.append(note)
             if link:
                 return link, "; ".join(notes)
@@ -1399,9 +1393,6 @@ class Resolver:
         if self.no_hls and avpro:  # testing: behave as if YouTube served no HLS
             attempts = []
             notes.append("HLS skipped (--no-hls)")
-        if sabr and vrc_cap > 360 and vrc_cap <= 1080:
-            # No HLS link worked (YouTube serves none, or a dead manifest): SABR before 360p MP4.
-            attempts.append(("sabr", False, None))
         if avpro:
             # Some cookie-less HLS manifests answer 404 permanently: plain MP4 then.
             attempts.append(("progressive", False, FORMAT_PROGRESSIVE))
@@ -1409,12 +1400,6 @@ class Resolver:
 
     def try_attempts(self, url, attempts, notes, cap):
         for name, cookies, fmt in attempts:
-            if name == "sabr":
-                link, note = self.sabr_link(url, cap)
-                notes.append(note)
-                if link:
-                    return link, "; ".join(notes)
-                continue
             link, detail = self.ytdlp(url, fmt.format(cap=cap), youtube=True, cookies=cookies)
             if not link:
                 notes.append("%s: %s" % (name, detail))

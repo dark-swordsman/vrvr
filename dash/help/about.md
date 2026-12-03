@@ -7,7 +7,7 @@ VR Video Resolver makes YouTube (and other) videos in VRChat's video players pla
 VRChat asks a program in its folder, `Tools/yt-dlp.exe`, to turn a video page link into a link the player can open. VRChat's own copy picks a 360p file for YouTube. This app puts a small **stub** in its place that asks a **proxy** running on your PC (`127.0.0.1:9698`) instead. The proxy:
 
 - **looks the video up** with a current yt-dlp and a **PO token server** (proof that a lookup comes from a real YouTube client), anonymously unless you turn on YouTube cookies. Each link is looked up once and cached, so world players that retry in a loop don't get you rate-limited;
-- **restreams above 1080p** (up to 4K) from YouTube's own stream as a playlist VRChat's AVPro player can play and seek;
+- **restreams** YouTube's own stream (at the player's resolution, up to 4K) as a playlist VRChat's AVPro player can play and seek, smoother in Proton than YouTube's HLS;
 - **relays YouTube's HLS** (up to 1080p) with read-ahead, so slow pieces don't stall the video;
 - falls back to the 360p MP4 VRChat would have used when nothing else works.
 
@@ -28,10 +28,10 @@ If the proxy isn't running, the stub runs VRChat's own `yt-dlp-original.exe`, so
 
 ## The switches
 
-- **YouTube quality:** Auto (best the player can take; restream above 1080p), HLS (YouTube's own, up to 1080p), Restream (always the restream), 360p MP4 (what VRChat does by itself).
-- **Force resolution:** treats the world player's height limit as 1440p or 4K, for players that ask for less than they can show. Only with Auto or Restream, on AVPro players.
+- **YouTube quality:** Auto (the restream at whatever the player can take; YouTube's HLS, then 360p MP4 if it fails), HLS only (YouTube's own, up to 1080p), 360p MP4 (what VRChat does by itself).
+- **Force resolution:** treats the world player's height limit as 1440p or 4K, for players that ask for less than they can show. Only with Auto, on AVPro players.
 - **Resolver:** ours, or VRChat's own (turns the app's work off without uninstalling).
-- **YouTube cookies:** off (anonymous) or from Firefox. See the note under the switch.
+- **YouTube cookies:** off (anonymous) or from Firefox. The ? beside it says what is read.
 
 Each applies from the next video that loads.
 

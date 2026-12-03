@@ -4,8 +4,8 @@ The page the desktop app shows (package `dash`): live VRChat video playback stat
 
 Switches (top of the page; `controls.go`), from the next video load:
 
-- **YouTube quality:** writes `auto`, `hls`, `sabr` (Restream) or `mp4` to `~/.local/state/vrvr/quality`, which `vrvr-proxy` reads on every lookup. Same effect by hand: `echo mp4 > ~/.local/state/vrvr/quality`.
-- **Force resolution:** writes `off`, `1440` or `2160` to `~/.local/state/vrvr/force-height`. Above *off*, the proxy treats the player's height cap (USharpVideo 720p, VideoTXL 1080p) as that height, so the restream goes up to 1440p or 4K (VP9) when the video has it. Only with quality Auto or Restream, and AVPro. By hand: `echo 1440 > ~/.local/state/vrvr/force-height`; off: `echo off > …` or delete the file. The journal's `resolve (...)` line shows `forced` and the raised `cap=` while it applies.
+- **YouTube quality:** writes `auto`, `hls` or `mp4` to `~/.local/state/vrvr/quality`, which `vrvr-proxy` reads on every lookup. Same effect by hand: `echo mp4 > ~/.local/state/vrvr/quality`. The old `sabr` (Restream) reads as `auto`, which now restreams first at any resolution. The ? beside each switch lists its options.
+- **Force resolution:** writes `off`, `1440` or `2160` to `~/.local/state/vrvr/force-height`. Above *off*, the proxy treats the player's height cap (USharpVideo 720p, VideoTXL 1080p) as that height, so the restream goes up to 1440p or 4K (VP9) when the video has it. Only with quality Auto, and AVPro. By hand: `echo 1440 > ~/.local/state/vrvr/force-height`; off: `echo off > …` or delete the file. The journal's `resolve (...)` line shows `forced` and the raised `cap=` while it applies.
 - **Resolver:** puts our stub or VRChat's own `yt-dlp.exe` in VRChat's Tools folder (the app's stub manager, `cmd/vrvr/stub.go`).
 - Only the page itself can use them: `POST /api/control` needs the `X-Vrc-Dash: 1` header and a matching `Origin`, so other websites open in the browser can't flip them.
 

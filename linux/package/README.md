@@ -13,7 +13,7 @@ Better video playback in VRChat under Proton: YouTube up to 4K through its own r
 1. Close any other program that replaces VRChat's `yt-dlp.exe` (another resolver), if one runs.
 2. Unpack this folder anywhere and run `./vrvr`.
 3. In the window, **Settings & tools** (top right; opens by itself on the first start) → **Set up…**. It lists everything it will install; nothing changes until you press **Apply**. It needs no root and downloads a few hundred MB (yt-dlp, deno, the PO token server).
-4. Optional: **YouTube cookies** (off by default; the note under the switch says what it reads). Only if YouTube keeps asking to sign in.
+4. Optional: **YouTube cookies** (off by default; the ? beside it says what it reads). Only if YouTube keeps asking to sign in.
 5. Optional, for smoother video: Proton fixes card → **Guided fixes…** (NVIDIA hardware decoding, the launch options line for Steam).
 
 The app's **Help** button (top right) explains what it does, setup and troubleshooting, and lists every web request it and its services can make.

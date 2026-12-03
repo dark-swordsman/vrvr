@@ -1,10 +1,10 @@
 // Controls and playback events for the dashboard.
 //
 // Controls (POST, page only):
-//   - quality: writes <state>/quality (auto | hls | sabr | mp4); vrvr-proxy reads it on every
-//     lookup, so it applies from the next video load.
+//   - quality: writes <state>/quality (auto | hls | mp4); vrvr-proxy reads it on every
+//     lookup, so it applies from the next video load. The old "sabr" (Restream) reads as auto.
 //   - force: writes <state>/force-height (off | 1440 | 2160); raises the player's height cap so
-//     the SABR restream goes above it (quality auto or sabr, AVPro only).
+//     the SABR restream goes above it (quality auto, AVPro only).
 //   - resolver: Host.SetResolver("ours" | "vrchat").
 //   - cookies: writes <state>/cookies (off | firefox; cookies.go), read by vrvr-proxy on every lookup.
 //
@@ -34,9 +34,19 @@ func readTrim(path, def string) string {
 	return strings.TrimSpace(string(b))
 }
 
+// qualitySetting is what the proxy uses: auto, hls or mp4 (anything else, such as the old
+// "sabr", is auto there too).
+func qualitySetting() string {
+	switch q := readTrim(qualityFile, "auto"); q {
+	case "hls", "mp4":
+		return q
+	}
+	return "auto"
+}
+
 func controls() map[string]string {
 	return map[string]string{
-		"quality":  readTrim(qualityFile, "auto"),
+		"quality":  qualitySetting(),
 		"force":    readTrim(forceFile, "off"),
 		"resolver": host.ResolverMode(),
 		"cookies":  cookieSetting(),
@@ -71,7 +81,7 @@ func handleControl(w http.ResponseWriter, r *http.Request) {
 	out := ""
 	switch req.Quality {
 	case "":
-	case "auto", "hls", "mp4", "sabr":
+	case "auto", "hls", "mp4":
 		os.MkdirAll(filepath.Dir(qualityFile), 0o755)
 		if err := os.WriteFile(qualityFile, []byte(req.Quality+"\n"), 0o644); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)

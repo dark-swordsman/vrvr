@@ -122,6 +122,28 @@ body.loading:not(.nolinux) #protonCard[hidden] { display: block; }
 .stack > section:first-of-type { border-top: 0; padding-top: 2px; }
 .stack > section:last-child { padding-bottom: 0; }
 .stack h2 { margin-bottom: 4px; }
+/* "?" beside a switch's heading: hover or focus shows every option and what it does. */
+.stack h2 { position: relative; } /* the ? list is placed against its heading, so it stays inside the card */
+.qhelp { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px;
+         margin-left: 7px; border: 1px solid var(--text-muted); border-radius: 50%; color: var(--text-muted);
+         font-size: 11px; font-weight: 700; line-height: 1; vertical-align: 2px; cursor: help; }
+.qhelp:hover, .qhelp:focus { color: var(--text-primary); border-color: var(--text-primary); outline: none; }
+.qhelp .pop { display: none; position: absolute; left: 0; top: calc(100% + 6px); z-index: 30; width: min(400px, 100%);
+              padding: 10px 12px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+              box-shadow: 0 10px 30px rgba(0, 0, 0, .4); color: var(--text-secondary); font-size: 12.5px; font-weight: 400;
+              line-height: 1.45; cursor: auto; }
+.qhelp .pop::before { content: ''; position: absolute; left: 0; right: 0; top: -14px; height: 14px; } /* keeps hover across the gap */
+.qhelp:hover .pop, .qhelp:focus .pop { display: block; }
+.qhelp.up .pop { top: auto; bottom: calc(100% + 6px); }
+.qhelp.up .pop::before { top: auto; bottom: -14px; }
+.pop dl { margin: 0; }
+.pop dt { color: var(--text-primary); font-weight: 600; }
+.pop dt.on::after { content: ' · current'; color: var(--series-1); font-weight: 400; }
+.pop dd { margin: 1px 0 8px; }
+.pop dd:last-of-type { margin-bottom: 0; }
+.pop .foot { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--grid); color: var(--text-muted); }
+.stack .note:empty { display: none; }
+.stack .note.warn { color: var(--warning); }
 .np { display: grid; gap: 12px 20px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); margin-bottom: 12px; }
 @media (max-width: 760px) { .np { grid-template-columns: minmax(0, 1fr); } .np-r { order: -1; } }
 .np-l > section { padding: 10px 0; border-top: 1px solid var(--grid); }
@@ -319,28 +341,28 @@ body.helpview #help[hidden] { display: block !important; }
 <div class="col">
   <div class="card stack">
     <section>
-      <h2>YouTube quality</h2>
+      <h2>YouTube quality<span class="qhelp" tabindex="0" aria-label="What the YouTube quality options do">?<span class="pop" role="tooltip" id="qHelp"></span></span></h2>
       <div class="seg" id="qSeg">
-        <button data-v="auto">Auto</button><button data-v="hls">HLS only</button><button data-v="sabr">Restream</button><button data-v="mp4">360p MP4</button>
+        <button data-v="auto">Auto</button><button data-v="hls">HLS only</button><button data-v="mp4">360p MP4</button>
       </div>
       <div class="note" id="qNote"></div>
     </section>
     <section>
-      <h2>Force resolution</h2>
+      <h2>Force resolution<span class="qhelp" tabindex="0" aria-label="What the Force resolution options do">?<span class="pop" role="tooltip" id="fHelp"></span></span></h2>
       <div class="seg" id="fSeg">
         <button data-v="off">Player's cap</button><button data-v="1440">1440p</button><button data-v="2160">4K</button>
       </div>
       <div class="note" id="fNote"></div>
     </section>
     <section>
-      <h2>Resolver</h2>
+      <h2>Resolver<span class="qhelp" tabindex="0" aria-label="What the Resolver options do">?<span class="pop" role="tooltip" id="rHelp"></span></span></h2>
       <div class="seg" id="rSeg">
         <button data-v="ours">Ours</button><button data-v="vrchat">VRChat's own</button>
       </div>
       <div class="note" id="rNote"></div>
     </section>
     <section>
-      <h2>YouTube cookies</h2>
+      <h2>YouTube cookies<span class="qhelp" tabindex="0" aria-label="What the YouTube cookies options do">?<span class="pop" role="tooltip" id="cHelp"></span></span></h2>
       <div class="seg" id="cSeg">
         <button data-v="off">Off</button><button data-v="firefox">From Firefox</button>
       </div>
@@ -494,44 +516,59 @@ const MODES = {
   off: ['VRChat not running', '--neutral', ''],
 };
 
-const QNOTE = {
-  auto: 'Restream up to 4K above 1080p, HLS up to 1080p, 360p MP4 if both fail.',
-  hls: 'No restream: YouTube\'s HLS up to 1080p, 360p MP4 if it fails.',
-  sabr: 'Always the restream (fMP4), also at 1080p and below: avoids the keyframe smearing of YouTube\'s own HLS in Proton. Falls back to Auto\'s chain if it fails.',
-  mp4: 'Always YouTube\'s single 360p file, like VRChat\'s own resolver. Loads fastest.',
-};
-const FNOTE = {
-  off: 'Up to what the video player asks for (USharpVideo 720p, VideoTXL 1080p).',
-  1440: 'Ignore the player\'s cap: restream up to 1440p (VP9) when the video has it. Needs quality Auto or Restream.',
-  2160: 'Ignore the player\'s cap: restream up to 4K (VP9) when the video has it. Heavier to decode. Needs quality Auto or Restream.',
-};
-const RNOTE = {
-  ours: 'vrvr-proxy resolves (PO tokens, the quality setting above, cookies below if on).',
-  vrchat: 'VRChat\'s own yt-dlp.exe: 360p YouTube, nothing of ours involved. The quality setting does nothing here.',
-  other: 'Another program\'s yt-dlp.exe is in place. Ours puts our stub back.',
-};
-// What the cookie setting reads and why (opt-in; off by default).
-function cookieNote(c) {
-  if (c.cookies === 'off')
-    return 'Lookups are anonymous: no account involved. Most videos play; YouTube asks for sign-in on some ' +
-      '(age-restricted, "confirm you\'re not a bot") and rate-limits sooner. "From Firefox" can help with those.';
-  if (c.cookies === 'firefox')
-    return 'yt-dlp reads your youtube.com cookies from the default Firefox profile (' + (c.firefox || 'none found: lookups stay anonymous') +
-      ') on every lookup, so YouTube sees your signed-in account. They stay on this PC and go only to YouTube. ' +
+// Each switch's options and what they do, shown under its "?" (current one marked).
+const QOPTS = [
+  ['auto', 'Auto', 'The restream (fMP4) at the player\'s resolution, up to 4K: plays smoothly in Proton, unlike YouTube\'s own HLS. ' +
+    'If it fails: YouTube\'s HLS (up to 1080p), then 360p MP4. AVPro players only; the Unity player gets HLS or MP4.'],
+  ['hls', 'HLS only', 'No restream: YouTube\'s HLS up to 1080p, 360p MP4 if it fails. Lighter, but can smear in Proton (lost keyframes).'],
+  ['mp4', '360p MP4', 'Always YouTube\'s single 360p file, like VRChat\'s own resolver. Loads fastest.'],
+];
+const FOPTS = [
+  ['off', 'Player\'s cap', 'Up to what the video player asks for (USharpVideo 720p, VideoTXL 1080p).'],
+  ['1440', '1440p', 'Ignore the player\'s cap: restream up to 1440p (VP9) when the video has it. Needs quality Auto.'],
+  ['2160', '4K', 'Ignore the player\'s cap: restream up to 4K (VP9) when the video has it. Heavier to decode. Needs quality Auto.'],
+];
+const ROPTS = [
+  ['ours', 'Ours', 'vrvr-proxy resolves (PO tokens, the quality setting, cookies if on).'],
+  ['vrchat', 'VRChat\'s own', 'VRChat\'s own yt-dlp.exe: 360p YouTube, nothing of ours involved. The quality setting does nothing then.'],
+];
+function cookieOpts(c) {
+  return [
+    ['off', 'Off', 'Lookups are anonymous: no account involved. Most videos play; YouTube asks for sign-in on some ' +
+      '(age-restricted, "confirm you\'re not a bot") and rate-limits sooner. "From Firefox" can help with those.'],
+    ['firefox', 'From Firefox', 'yt-dlp reads your youtube.com cookies from the default Firefox profile (' +
+      (c.firefox || 'none found yet') + ') on every lookup, so YouTube sees your signed-in account. They stay on this PC and go only to YouTube. ' +
       'Fewer sign-in prompts and limits, but YouTube may limit or flag the account: use one you don\'t mind. ' +
-      'When it limits the account, lookups go without cookies for an hour.';
-  return 'Custom yt-dlp --cookies-from-browser value: ' + c.cookies;
+      'When it limits the account, lookups go without cookies for an hour.'],
+  ];
+}
+const NEXT_LOAD = 'Applies from the next video load.';
+function setHelp(id, opts, cur, foot) {
+  document.getElementById(id).innerHTML = '<dl>' + opts.map(([v, label, text]) =>
+    `<dt${v === cur ? ' class="on"' : ''}>${esc(label)}</dt><dd>${esc(text)}</dd>`).join('') + '</dl>' +
+    (foot ? `<div class="foot">${esc(foot)}</div>` : '');
+}
+// The line under a switch: empty unless something needs a look.
+function setNote(id, text) {
+  const n = document.getElementById(id);
+  n.textContent = text || ''; n.classList.toggle('warn', !!text);
 }
 let busy = false;
 function showControls(c) {
   if (!c || busy) return;
   for (const [id, key] of [['qSeg', 'quality'], ['fSeg', 'force'], ['rSeg', 'resolver'], ['cSeg', 'cookies']])
     document.querySelectorAll(`#${id} button`).forEach(b => b.classList.toggle('on', b.dataset.v === c[key]));
-  document.getElementById('qNote').textContent = (QNOTE[c.quality] || '') + ' Applies from the next video load.';
-  document.getElementById('fNote').textContent = (FNOTE[c.force] || '') +
-    (c.force !== 'off' && (c.quality === 'hls' || c.quality === 'mp4') ? ' Ignored with the current quality.' : '');
-  document.getElementById('rNote').textContent = RNOTE[c.resolver] || ('mode: ' + c.resolver);
-  document.getElementById('cNote').textContent = cookieNote(c) + ' Applies from the next video load.';
+  setHelp('qHelp', QOPTS, c.quality, NEXT_LOAD);
+  setHelp('fHelp', FOPTS, c.force, NEXT_LOAD);
+  setHelp('rHelp', ROPTS, c.resolver, '');
+  setHelp('cHelp', cookieOpts(c), c.cookies, NEXT_LOAD);
+  setNote('qNote', '');
+  setNote('fNote', c.force !== 'off' && (c.quality === 'hls' || c.quality === 'mp4')
+    ? 'Ignored with quality ' + (c.quality === 'hls' ? 'HLS only' : '360p MP4') + '.' : '');
+  setNote('rNote', c.resolver === 'ours' || c.resolver === 'vrchat' ? ''
+    : c.resolver === 'other' ? 'Another program\'s yt-dlp.exe is in place. Ours puts our stub back.' : 'Mode: ' + c.resolver);
+  setNote('cNote', c.cookies === 'firefox' && !c.firefox ? 'No Firefox profile found: lookups stay anonymous.'
+    : c.cookies !== 'off' && c.cookies !== 'firefox' ? 'Custom yt-dlp --cookies-from-browser value: ' + c.cookies : '');
 }
 async function setControl(body, seg) {
   busy = true; seg.querySelectorAll('button').forEach(b => b.disabled = true);
@@ -544,7 +581,16 @@ async function setControl(body, seg) {
   } catch (e) { busy = false; alertNote(seg, 'Failed: ' + e.message); }
   seg.querySelectorAll('button').forEach(b => b.disabled = false);
 }
-function alertNote(seg, msg) { seg.nextElementSibling.textContent = msg; }
+// A "?" near the bottom of the window opens its list upward.
+document.querySelectorAll('.qhelp').forEach(h => {
+  const place = () => {
+    h.classList.remove('up');
+    const pop = h.querySelector('.pop'), r = h.getBoundingClientRect();
+    h.classList.toggle('up', r.bottom + pop.offsetHeight + 16 > innerHeight && r.top > pop.offsetHeight + 16);
+  };
+  h.addEventListener('mouseenter', place); h.addEventListener('focus', place);
+});
+function alertNote(seg, msg) { const n = seg.nextElementSibling; n.textContent = msg; n.classList.add('warn'); }
 document.querySelectorAll('#qSeg button').forEach(b => b.onclick = () => setControl({quality: b.dataset.v}, b.parentElement));
 document.querySelectorAll('#fSeg button').forEach(b => b.onclick = () => setControl({force: b.dataset.v}, b.parentElement));
 document.querySelectorAll('#rSeg button').forEach(b => b.onclick = () => setControl({resolver: b.dataset.v}, b.parentElement));

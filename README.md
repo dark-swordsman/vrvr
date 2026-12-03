@@ -15,7 +15,7 @@
 YouTube (and other) video links for VRChat's video players, resolved and served locally. It replaces VRChat's `Tools/yt-dlp.exe` with a small stub that asks a local proxy for the link. The proxy:
 
 - **resolves YouTube** with yt-dlp nightly and a PO token server, anonymously unless you turn on [cookies](#youtube-cookies), with a 360p MP4 fallback. Results are cached and only one lookup runs per URL at a time, so world players that retry in a loop don't trigger YouTube's rate limits;
-- **restreams above 1080p** (and optionally at any resolution) from YouTube's SABR stream as a seekable VOD HLS playlist that VRChat's AVPro player can open (VP9/H.264 + Opus fMP4, up to 2160p);
+- **restreams** YouTube's SABR stream (by default at any resolution, falling back to YouTube's HLS and then 360p MP4) as a seekable VOD HLS playlist that VRChat's AVPro player can open (VP9/H.264 + Opus fMP4, up to 2160p);
 - **relays YouTube's own HLS** (up to 1080p) with 90 s of read-ahead and duplicate requests for slow segments;
 - ships a **dashboard** (`dash/`) with quality switches, now-playing info, alerts and playback events.
 

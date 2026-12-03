@@ -51,6 +51,13 @@ var (
 	okAgain   = regexp.MustCompile(`: ready: |: fill from |served after|-> ok$`)
 )
 
+// restreamFellBack: a resolve line that got a link after the restream failed, unless the
+// restream's own retry with cookies is what worked ("sabr with cookies: ok").
+func restreamFellBack(m string) bool {
+	s := sabrNotOK.FindStringSubmatch(m)
+	return strings.HasSuffix(m, "-> ok") && s != nil && s[1] != "ok" && !strings.Contains(m, "sabr with cookies: ok")
+}
+
 // cookieFailed: a resolve line whose "cookies:" attempt (not "no cookies:") or "sabr with
 // cookies:" didn't get a link, for a reason other than YouTube limiting the account (its own alert).
 var cookieTry = regexp.MustCompile(`(?:: |; )(?:mp4 )?(?:sabr with )?cookies: ([^;]*)`)
@@ -102,10 +109,7 @@ var logRules = []logRule{
 		re(`: 503 (after|for seg)`), nil, 3 * time.Minute, 3},
 	{"proxy", "warn", "Restream failed; fell back to YouTube's HLS",
 		"The resolve line says why the restream failed: {proxy}",
-		func(m string) bool {
-			s := sabrNotOK.FindStringSubmatch(m)
-			return strings.HasSuffix(m, "-> ok") && s != nil && s[1] != "ok"
-		}, nil, 0, 0},
+		restreamFellBack, nil, 0, 0},
 	{"proxy", "warn", "Fell back to 360p MP4",
 		"Neither the restream nor HLS worked for this video. The resolve line: {proxy}",
 		re(`progressive: mp4 link ok.*-> ok$`), nil, 0, 0},
