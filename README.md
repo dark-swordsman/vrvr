@@ -1,4 +1,12 @@
-# VR Video Resolver (vrvr)
+<h1 align="center">VR Video Resolver (vrvr)</h1>
+
+<p align="center">
+  <a href="https://github.com/dark-swordsman/vrvr/releases"><img src="https://img.shields.io/github/v/release/dark-swordsman/vrvr?include_prereleases&label=version" alt="Version"></a>
+  <a href="https://ko-fi.com/darkswordsman"><img src="https://img.shields.io/badge/Ko--fi-Support-FF5E5B?logo=kofi&logoColor=white" alt="Ko-fi"></a>
+  <a href="https://www.patreon.com/cw/darksw"><img src="https://img.shields.io/badge/Patreon-Support-F96854?logo=patreon&logoColor=white" alt="Patreon"></a>
+</p>
+
+> ⚠️ **WARNING:** This is AI slop. Use at your own risk.
 
 > **Alpha.** An early test build, shared for testing: expect things to break, and expect it to change. It has been in daily use on one Linux PC; the Windows app has only run under Wine so far, never on real Windows or in game there. If something goes wrong: the app's **Report a problem…** button, or an issue on this repo. VRChat's own `yt-dlp.exe` goes back when you turn it off (Linux: Resolver → VRChat's own, or Remove…; Windows: close the app).
 
