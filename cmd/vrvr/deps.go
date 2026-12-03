@@ -173,7 +173,7 @@ func (d *deps) steps() []depStep {
 		{"yt-dlp SABR build", func() bool { return exists(d.path("sabr-py/yt-dlp.zip")) }, func(c context.Context) error { _, err := d.updateSabr(c); return err }},
 		{"deno", func() bool { return exists(d.Deno()) }, d.installDeno},
 		{"ffmpeg", func() bool { return runtime.GOOS != "windows" || exists(d.Ffmpeg()) }, d.installFfmpeg},
-		{"PO token server", func() bool { return exists(filepath.Join(d.BgutilServer(), "node_modules")) }, func(c context.Context) error { _, err := d.updateBgutil(c); return err }},
+		{"PO token server", d.bgutilOK, func(c context.Context) error { _, err := d.updateBgutil(c); return err }},
 	}
 }
 
@@ -548,7 +548,7 @@ func (d *deps) updateBgutil(ctx context.Context) (bool, error) {
 	d.mu.Lock()
 	cur := d.v.Bgutil
 	d.mu.Unlock()
-	if rel.Tag == cur && exists(filepath.Join(d.BgutilServer(), "node_modules")) {
+	if rel.Tag == cur && d.bgutilOK() {
 		return false, nil
 	}
 	if !exists(d.Deno()) {
@@ -581,10 +581,8 @@ func (d *deps) updateBgutil(ctx context.Context) (bool, error) {
 	}
 	server := filepath.Join(stage, "server")
 	d.progress("Installing the PO token server's packages (deno install)…")
-	cmd := hidden(exec.CommandContext(ctx, d.Deno(), "install", "--node-modules-dir=auto", "--allow-scripts=npm:canvas"))
-	cmd.Dir, cmd.Env = server, append(os.Environ(), "DENO_DIR="+d.DenoCache(), "NO_COLOR=1")
-	if out, err := cmd.CombinedOutput(); err != nil {
-		return false, fmt.Errorf("deno install: %v: %s", err, lastLines(string(out), 3))
+	if err := d.denoInstall(ctx, server); err != nil {
+		return false, err
 	}
 	if err := patchBgutil(d.Python(), filepath.Join(server, "src", "session_manager.ts")); err != nil {
 		return false, err
@@ -601,6 +599,14 @@ func (d *deps) updateBgutil(ctx context.Context) (bool, error) {
 			os.Rename(dst+".old", dst)
 			return err
 		}
+		// Again in the final folder: on Windows deno links node_modules with junctions, which
+		// hold absolute paths, so the ones made in bgutil.new point nowhere after the rename
+		// ("Could not resolve express"). The packages are in DENO_DIR by now, so this is quick.
+		if err := d.denoInstall(ctx, filepath.Join(dst, "server")); err != nil {
+			os.RemoveAll(dst)
+			os.Rename(dst+".old", dst)
+			return err
+		}
 		os.RemoveAll(dst + ".old")
 		return nil
 	})
@@ -611,6 +617,20 @@ func (d *deps) updateBgutil(ctx context.Context) (bool, error) {
 	d.v.Bgutil = rel.Tag
 	d.mu.Unlock()
 	return true, nil
+}
+
+// bgutilOK: the token server's packages resolve (a broken junction on Windows fails this too).
+func (d *deps) bgutilOK() bool {
+	return exists(filepath.Join(d.BgutilServer(), "node_modules", "express", "package.json"))
+}
+
+func (d *deps) denoInstall(ctx context.Context, dir string) error {
+	cmd := hidden(exec.CommandContext(ctx, d.Deno(), "install", "--node-modules-dir=auto", "--allow-scripts=npm:canvas"))
+	cmd.Dir, cmd.Env = dir, append(os.Environ(), "DENO_DIR="+d.DenoCache(), "NO_COLOR=1", "DENO_NO_UPDATE_CHECK=1")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("deno install: %v: %s", err, lastLines(string(out), 3))
+	}
+	return nil
 }
 
 // patchBgutil runs scripts/vrvr-bgutil-patch.py (embedded, written to the app folder at start).
