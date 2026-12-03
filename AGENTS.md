@@ -18,6 +18,7 @@ This repo is the source of truth. (Until December 2026 work happened in a privat
 - Every new failure or warning log line (proxy, SABR worker, token server, app setup/update) gets an alert in `dash/alerts.go` in the same change. The alert needs a plain title and says what to do.
 - Changes that affect users get the matching help page in `dash/help/` and the README updated in the same commit.
 - New features and notable bug fixes get a second review for correctness before they're committed. UI tweaks, docs and small fixes don't need one.
+- User-facing text (the page, alerts, help pages, README, release notes) describes effects generically: "noticeably less CPU at high resolutions", not "about 1.8 cores at 4K60". Numbers measured on one PC belong in developer docs and issues, with the setup they came from.
 - Anything that could leak into a report goes through the scrubber in `dash/report.go` (`Scrub`, tested in `report_test.go`).
 
 ## Issues and public text
