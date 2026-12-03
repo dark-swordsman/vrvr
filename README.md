@@ -37,7 +37,7 @@ Step by step, for both: [Setup](dash/help/setup.md) (also in the app under **Hel
 
 The switches apply from the next video that loads. The **?** beside each one explains every option.
 
-- **YouTube quality:** Auto (the best the player can take, with the fallbacks above), HLS only, or 360p MP4.
+- **YouTube quality:** Auto (the best the player can take, with the fallbacks above; on Windows YouTube's HLS up to 1080p and the 4K restream only above that), HLS only, or 360p MP4.
 - **Force resolution:** for world players that ask for less than they can show (up to 1440p or 4K).
 - **Resolver:** ours, or VRChat's own (turns everything off without uninstalling).
 - **YouTube cookies:** off by default. "From Firefox" signs lookups in with your Firefox account, which helps when YouTube keeps asking to sign in, but YouTube may limit or flag that account.

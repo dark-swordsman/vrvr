@@ -1188,6 +1188,7 @@ COOKIE_COOLDOWN = 3600  # skip cookies this long after YouTube limits the accoun
 #   auto: SABR restream (fMP4) at the player's cap, at any height; if it fails, HLS (max 1080p),
 #         then 360p MP4. YouTube's own HLS is MPEG-TS, which smears in Proton (lost keyframes);
 #         the restream doesn't. AVPro only: the Unity player gets HLS/MP4 as with hls.
+#         On Windows the restream only above 1080p (HLS plays fine there), HLS up to 1080p.
 #   hls:  no restream; HLS up to VRChat's cap (max 1080p), 360p MP4 last
 #   mp4:  always YouTube's combined 360p MP4 (format 18), like VRChat's own yt-dlp
 # "sabr" (the old Restream setting, now what auto does) reads as auto.
@@ -1376,10 +1377,12 @@ class Resolver:
                 attempts.append(("mp4 cookies", True, fmt))
             attempts.append(("mp4 no cookies", False, fmt))
             return self.try_attempts(url, attempts, notes, cap)
-        if self.sabr and avpro and q == "auto":
-            # The restream first, at any height (above 1080p YouTube has nothing else); HLS, then
-            # 360p MP4 only when it fails.
-            link, note = self.sabr_link(url, min(vrc_cap, self.sabr_max_height))
+        if self.sabr and avpro and q == "auto" and (vrc_cap > 1080 or not WINDOWS):
+            # The restream first (above 1080p YouTube has nothing else); HLS, then 360p MP4 only
+            # when it fails. On Windows only above 1080p: Windows plays YouTube's HLS fine (the
+            # smearing is Proton's), and its restream can lose its tokens after a minute.
+            link, note = self.sabr_link(url, min(vrc_cap, self.sabr_max_height),
+                                        min_height=1081 if WINDOWS else 0)
             notes.append(note)
             if link:
                 return link, "; ".join(notes)

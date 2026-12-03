@@ -519,7 +519,8 @@ const MODES = {
 // Each switch's options and what they do, shown under its "?" (current one marked).
 const QOPTS = [
   ['auto', 'Auto', 'The restream (fMP4) at the player\'s resolution, up to 4K: plays smoothly in Proton, unlike YouTube\'s own HLS. ' +
-    'If it fails: YouTube\'s HLS (up to 1080p), then 360p MP4. AVPro players only; the Unity player gets HLS or MP4.'],
+    'If it fails: YouTube\'s HLS (up to 1080p), then 360p MP4. AVPro players only; the Unity player gets HLS or MP4. ' +
+    'On Windows: the restream only above 1080p; up to 1080p YouTube\'s HLS, which plays fine there.'],
   ['hls', 'HLS only', 'No restream: YouTube\'s HLS up to 1080p, 360p MP4 if it fails. Lighter, but can smear in Proton (lost keyframes).'],
   ['mp4', '360p MP4', 'Always YouTube\'s single 360p file, like VRChat\'s own resolver. Loads fastest.'],
 ];

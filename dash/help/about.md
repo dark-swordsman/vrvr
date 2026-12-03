@@ -28,7 +28,7 @@ If the proxy isn't running, the stub runs VRChat's own `yt-dlp-original.exe`, so
 
 ## The switches
 
-- **YouTube quality:** Auto (the restream at whatever the player can take; YouTube's HLS, then 360p MP4 if it fails), HLS only (YouTube's own, up to 1080p), 360p MP4 (what VRChat does by itself).
+- **YouTube quality:** Auto (the restream at whatever the player can take; YouTube's HLS, then 360p MP4 if it fails; on Windows the restream only above 1080p and YouTube's HLS up to 1080p), HLS only (YouTube's own, up to 1080p), 360p MP4 (what VRChat does by itself).
 - **Force resolution:** treats the world player's height limit as 1440p or 4K, for players that ask for less than they can show. Only with Auto, on AVPro players.
 - **Resolver:** ours, or VRChat's own (turns the app's work off without uninstalling).
 - **YouTube cookies:** off (anonymous) or from Firefox. The ? beside it says what is read.
