@@ -20,6 +20,11 @@ This repo is the source of truth. (Until December 2026 work happened in a privat
 - New features and notable bug fixes get a second review for correctness before they're committed. UI tweaks, docs and small fixes don't need one.
 - Anything that could leak into a report goes through the scrubber in `dash/report.go` (`Scrub`, tested in `report_test.go`).
 
+## Issues and public text
+
+- Planned work lives in GitHub issues (labels: `enhancement`, `bug`, `testing`, `ui`, `linux`, `windows`). New ideas and deferred work become issues; a finished one is closed by its commit (`Fixes #N` is fine in the message) or with a comment.
+- Everything public is generalized: issues, comments, commits, release notes, README, help pages and code comments. Leave out personal data (home paths, real names, user names, emails, hostnames, IPs, Steam/VRChat ids, tokens) and private context (who reported something, someone's PC or setup). Write "a tester on Windows" rather than naming them, and quote logs only after scrubbing them.
+
 ## Commits
 
 - Commit as you go: one commit per finished piece of work, on `main`.
