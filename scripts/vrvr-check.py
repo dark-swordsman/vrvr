@@ -530,6 +530,40 @@ def check_sabr(url, seconds, height):
         result.removeprefix("result "))
 
 
+ENGINE_CPU_FROM = 8  # s: skip Proton's start-up
+
+
+def engine_cpu(seconds):
+    """CPU cores the test player (mfengine.exe) used from ENGINE_CPU_FROM s to 5 s before its end,
+    or None when it wasn't found. Waits while it measures."""
+    pid = None
+    for _ in range(240):
+        r = subprocess.run(["pgrep", "-x", "mfengine.exe"], capture_output=True, text=True)
+        if r.stdout.split():
+            pid = r.stdout.split()[0]
+            break
+        time.sleep(0.5)
+    if not pid:
+        return None
+
+    def ticks():
+        try:
+            f = open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()
+            return int(f[11]) + int(f[12])  # utime + stime
+        except (OSError, IndexError, ValueError):
+            return None
+    span = seconds - 5 - ENGINE_CPU_FROM
+    if span <= 0:
+        return None
+    time.sleep(ENGINE_CPU_FROM)
+    a = ticks()
+    time.sleep(span)
+    b = ticks()
+    if a is None or b is None:
+        return None
+    return (b - a) / os.sysconf("SC_CLK_TCK") / span
+
+
 def check_engine(url, gst_env=None, seconds=40):
     """Play url through Media Foundation's Media Engine under Proton (AVPro's path)."""
     proton = proton_dir(proton_mapping() or "")
@@ -560,15 +594,29 @@ def check_engine(url, gst_env=None, seconds=40):
     for t in gst_env.split():
         k, _, v = t.partition("=")
         env[k] = v
-    p = subprocess.run([SLR4, "--", os.path.join(proton, "proton"), "waitforexitandrun", exe, url, str(seconds)],
-                       env=env, capture_output=True, text=True, errors="replace", timeout=seconds + 300)
+    # Output to a file, not a pipe: nothing reads a pipe while engine_cpu measures, and a full
+    # one blocks the player (it stalled after ~5 s on its GStreamer debug output).
+    errf = os.path.join(WORK, "engine-stderr.txt")
+    with open(errf, "w") as ef:
+        p = subprocess.Popen([SLR4, "--", os.path.join(proton, "proton"), "waitforexitandrun", exe, url, str(seconds)],
+                             env=env, stdout=subprocess.DEVNULL, stderr=ef)
+        cores = engine_cpu(seconds)
+        try:
+            p.wait(timeout=seconds + 300)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
+    stderr = open(errf, errors="replace").read()
     res = open(rep).read() if os.path.exists(rep) else ""
     result = next((l for l in res.splitlines() if l.startswith("result")), "result error no report")
     size = next((l.split()[1] for l in res.splitlines() if l.startswith("video ")), "?")
-    decs = sorted(set(re.findall(r'creating element "([a-z0-9_]*dec[a-z0-9_]*)"', p.stderr))
+    decs = sorted(set(re.findall(r'creating element "([a-z0-9_]*dec[a-z0-9_]*)"', stderr))
                   - {"decodebin", "uridecodebin", "opusdec"})
     out("PASS" if result.startswith("result ok") else "FAIL", f"media engine {seconds} s {size}",
         f"{result.removeprefix('result ')}, decoder {','.join(decs) or '?'}")
+    if cores is not None:
+        out("INFO", "media engine CPU", f"{cores:.2f} cores (the test player, {ENGINE_CPU_FROM}-{seconds - 5} s; "
+            "compare runs on the same stream: GPU colour conversion on vs off, NVDEC vs CPU)")
 
 
 def check_mf(gst_env=None):

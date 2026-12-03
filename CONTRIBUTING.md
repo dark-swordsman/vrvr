@@ -38,6 +38,20 @@ go test ./...
 
 `build.sh` has to run first (the app embeds the stub). Python has no test suite yet; `scripts/vrvr-check.py` covers the setup and log signatures (`check/cases.toml`).
 
+## Checks by kind of change
+
+No CI: most bugs here come from YouTube, Proton, the GPU or Windows, which a hosted runner doesn't have. Run these on a Linux PC with VRChat's Proton (and NVIDIA for the decoding rows) before committing a notable change and before a release:
+
+| Change | Check |
+|---|---|
+| Anything | `go test ./...`, `./build.sh`, install with `dist/vrvr setup -yes`, `python3 scripts/vrvr-check.py` |
+| Proxy, SABR worker, token server | `python3 scripts/vrvr-check.py sabr` (one YouTube lookup; space them out, YouTube distrusts bursts from one address) |
+| vrcnvdec, Proton fixes, decoding | `python3 scripts/vrvr-check.py mf` (local streams, no YouTube), then `mf --engine <index.m3u8 of a fresh SABR session>`: plays 40 s the way AVPro does and prints the test player's CPU. Compare runs on the same stream (switch on and off). The first run after rebuilding the plugin also rebuilds GStreamer's registry, so run twice. |
+| Page, alerts | `dist/vrvr -browser -no-open -listen 127.0.0.1:9799` (below) |
+| Windows code | the Windows VM (below), as a normal user |
+
+For `mf --engine`, open a fresh session with a lookup through the proxy (`curl -G http://127.0.0.1:9698/api/getvideo --data-urlencode url=… --data-urlencode avpro=true --data-urlencode 'format=bestvideo[height<=?2160]+bestaudio/best'`) rather than reusing one VRChat is playing: a session prunes media far from its own playhead.
+
 ## Looking at the page
 
 `dist/vrvr -browser -no-open -listen 127.0.0.1:9799` serves the page from the current build without touching the installed window. It reads the real services and state.

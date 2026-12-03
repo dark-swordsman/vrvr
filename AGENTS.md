@@ -40,7 +40,7 @@ This repo is the source of truth. (Until December 2026 work happened in a privat
 Versions are `0.1.0-alpha.N` for now and are published as GitHub **pre-releases**. The app's update check lists every release, pre-releases included (`cmd/vrvr/updates.go`).
 
 1. Bump `const version` in `cmd/vrvr/main.go`. `scripts/package-linux.sh` reads it from there.
-2. `go test ./...`
+2. `go test ./...`, and the checks for what changed since the last release ([CONTRIBUTING.md](CONTRIBUTING.md#checks-by-kind-of-change)). Build once from a clean checkout to catch uncommitted files: `git worktree add /tmp/vrvr-clean HEAD && (cd /tmp/vrvr-clean && ./build.sh && go test ./...); git worktree remove --force /tmp/vrvr-clean`.
 3. Build the assets:
    ```sh
    ./build.sh && scripts/package-linux.sh
