@@ -57,7 +57,7 @@ Versions are `0.1.0-alpha.N` for now and are published as GitHub **pre-releases*
    ```
    Undo: `gh release delete v<version>`.
 
-Release notes follow the earlier ones (`gh release view v0.1.0-alpha.5`):
+Release notes follow the earlier ones (`gh release view v0.1.0-alpha.6`). Draft them from `git log v<previous>..main` and the issues closed since; there is no changelog file. Leave out internal commits (AGENTS.md, developer docs).
 
 - Start with the alpha banner: **Alpha: an early test build.** Expect things to break, plus the Report a problem… / issue pointer.
 - Then `### Fixed`, `### Changed` and `### Added` as needed. Each item says what the user saw and what happens now, not how the code changed.
