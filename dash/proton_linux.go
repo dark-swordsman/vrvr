@@ -26,7 +26,7 @@ var (
 	protonOut []ProtonCheck
 )
 
-// protonChecks, re-read at most every 10 s (the page polls every 2 s).
+// protonChecks, re-read at most every 10 s (the page polls every second).
 func protonChecks() []ProtonCheck {
 	protonMu.Lock()
 	defer protonMu.Unlock()

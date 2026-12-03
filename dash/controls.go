@@ -280,14 +280,14 @@ func nowPlaying() map[string]string {
 		f.Seek(-4<<20, io.SeekEnd)
 	}
 	b, _ := io.ReadAll(f)
-	var link, at, path, w, h string
+	var link, page, at, path, w, h string
 	for _, l := range strings.Split(string(b), "\n") {
 		m := vrcLine.FindStringSubmatch(strings.TrimRight(l, "\r"))
 		if m == nil {
 			continue
 		}
 		if r := resolvedTo.FindStringSubmatch(m[4]); r != nil {
-			link, at, path, w, h = r[2], m[2], "Unity player (or not opened yet)", "", ""
+			link, page, at, path, w, h = r[2], r[1], m[2], "Unity player (or not opened yet)", "", ""
 		}
 		if o := openingRe.FindStringSubmatch(m[4]); o != nil {
 			link, at, path, w, h = o[1], m[2], "AVPro", "", ""
@@ -300,6 +300,11 @@ func nowPlaying() map[string]string {
 		return nil
 	}
 	out := map[string]string{"since": at, "source": describe(link), "player": path}
+	if id := youtubeID(page); id != "" {
+		out["video"] = id
+	} else if page != "" {
+		out["page"] = page
+	}
 	if w != "" {
 		out["resolution"] = w + "×" + h
 	}

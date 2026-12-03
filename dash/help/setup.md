@@ -6,7 +6,7 @@
 You need VRChat on Steam under Proton (started once), Python 3.11 or newer, ffmpeg, and a systemd desktop session. The window needs WebKitGTK 4.1.
 
 1. Close any other program that replaces VRChat's `yt-dlp.exe` (another video resolver), if one runs.
-2. Services card → **Set up…**. It lists every change first; nothing happens until **Apply**. No root; it downloads a few hundred MB.
+2. **Settings & tools** (top right; it opens by itself until the app is set up) → **Set up…**. It lists every change first; nothing happens until **Apply**. No root; it downloads a few hundred MB.
 3. Optional: **YouTube cookies**, only if YouTube keeps asking to sign in.
 4. Optional, for smoother video: Proton fixes card → **Guided fixes…**.
 
@@ -25,7 +25,7 @@ Everything goes into your home folder:
 
 ## Repair
 
-**Repair…** (same button once installed) compares everything with what the app carries and fixes what differs: after installing a new version of the app, a deleted file, a service stopped by hand, VRChat moved to another Steam library. It lists the changes before making them.
+**Repair…** (in **Settings & tools**, top right; the same button once installed) compares everything with what the app carries and fixes what differs: after installing a new version of the app, a deleted file, a service stopped by hand, VRChat moved to another Steam library. It lists the changes before making them.
 
 ## Proton fixes
 
@@ -44,7 +44,7 @@ The app checks GitHub for a new release once a day and shows a notice on the Ser
 ## Turn off or remove
 
 - **Off for now:** Resolver → VRChat's own.
-- **Remove:** Services card → **Remove…**. It lists everything it will delete; press the button under the list twice. VRChat's own `yt-dlp.exe` goes back first. Close the window afterwards (its own data is deleted then). The Proton fixes stay; the list says how to remove them. From a terminal: `vrvr remove` lists, `vrvr remove -yes` removes.
+- **Remove:** **Settings & tools** (top right) → **Remove…**. It lists everything it will delete; press the button under the list twice. VRChat's own `yt-dlp.exe` goes back first. Close the window afterwards (its own data is deleted then). The Proton fixes stay; the list says how to remove them. From a terminal: `vrvr remove` lists, `vrvr remove -yes` removes.
 - **Remove by hand** (without the app): Resolver → VRChat's own, then in a terminal:
 
 ```

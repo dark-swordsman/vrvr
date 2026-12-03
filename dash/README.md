@@ -16,7 +16,7 @@ Switches (top of the page; `controls.go`), from the next video load:
 - **info**, expected: a setting chosen on this page (VRChat's own resolver, 360p MP4, force resolution ignored), or an error/warning that a later success in the same log cleared ("recovered HH:MM:SS").
 - Each alert shows the newest matching log line, the count, and where to look. The rules are the `logRules` list and `stateAlerts()` in `alerts.go`; add a rule there and rebuild. The same checks by hand: `journalctl --user -u vrvr-proxy --since -15min` and `journalctl --user -u vrvr-pot --since -15min`.
 
-Shows, every 2 s for the last 2.5 minutes:
+Shows, every second for the last 2.5 minutes:
 
 - **Now playing:** the newest video VRChat opened: resolution (AVPro's `Using playback path ... (WxH@...)` line in VRChat's log), frame rate and codec (the proxy journal's relay `opened: itag N (1080p60)` or SABR `ready:` line, or the itag of a direct link), source kind, player path and start time. Unity-player videos show the itag's nominal resolution.
 

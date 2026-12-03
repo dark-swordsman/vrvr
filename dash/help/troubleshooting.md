@@ -1,11 +1,11 @@
 # Troubleshooting
 
-Start with **Alerts** at the top of the dashboard: each alert says what broke, shows the log line, and where to look. Gray with "None" means nothing known is wrong in the last 15 minutes.
+Start with **Alerts** at the top of the dashboard; the logs, playback events and (Linux) Proton fixes are under **Details** at the bottom: each alert says what broke, shows the log line, and where to look. Gray with "None" means nothing known is wrong in the last 15 minutes. The bar shows the counts and the most urgent alert; a new alert opens the list over the page for a few seconds, and clicking the bar opens or closes it.
 
 ## First steps
 
 <!-- only linux -->
-1. **Repair…** on the Services card. It fixes whatever differs from a working install and lists it first.
+1. **Settings & tools** (top right) → **Repair…**. It fixes whatever differs from a working install and lists it first.
 2. Services card: `vrvr-proxy` and `vrvr-pot` running, `vrvr-stub-watch.path` active. Restart one with its button.
 3. Resolver switch on **ours**.
 <!-- end -->
@@ -53,7 +53,7 @@ Start with **Alerts** at the top of the dashboard: each alert says what broke, s
 - Check the install from a terminal: `vrvr setup` lists every step, `[ok]` when fine.
 <!-- end -->
 <!-- only windows -->
-- **Open logs folder** on the App card: `%LOCALAPPDATA%\vrvr\logs\` (`app.log`, `proxy.log`, `pot.log`).
+- **Settings & tools** (top right) → **Open logs folder**: `%LOCALAPPDATA%\vrvr\logs\` (`app.log`, `proxy.log`, `pot.log`).
 - VRChat's own log: `output_log_*.txt` in `%USERPROFILE%\AppData\LocalLow\VRChat\VRChat\`.
 <!-- end -->
 
@@ -61,7 +61,7 @@ The logs contain the video links you played and your user folder's path. Look th
 
 ## Report a problem
 
-**Report a problem…** on the Services card (App card on Windows) builds a report: the app and component versions, your system and GPU, the services, alerts, Proton fixes, recent playback events and the last hour of the logs. Before you see it, it takes out your user name and folders, the PC's name, e-mail and IP addresses, YouTube tokens and cookies, the signed links to YouTube's video servers, the share and search parts YouTube adds to links (`si=`, `pp=`), and Steam and VRChat account ids. Tick **Hide which videos I played** to replace the video ids too.
+**Report a problem…** (in **Settings & tools**, top right) builds a report: the app and component versions, your system and GPU, the services, alerts, Proton fixes, recent playback events and the last hour of the logs. Before you see it, it takes out your user name and folders, the PC's name, e-mail and IP addresses, YouTube tokens and cookies, the signed links to YouTube's video servers, the share and search parts YouTube adds to links (`si=`, `pp=`), and Steam and VRChat account ids. Tick **Hide which videos I played** to replace the video ids too.
 
 1. Say what happened, and give it a short title.
 2. Read the report; edit out anything else you don't want to share. Nothing leaves your PC until you send it.

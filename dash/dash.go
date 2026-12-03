@@ -5,7 +5,7 @@
 // the desktop app's systemd backend on Linux (journald and systemctl) or its supervisor
 // (cmd/vrvr, which supervises the proxy itself and keeps its logs in memory).
 //
-// Samples every 2 s (page shows the last 2.5 min): GPU video decoder and GPU load (nvidia-smi),
+// Samples every second (page shows the last 2.5 min): GPU video decoder and GPU load (nvidia-smi),
 // and on Linux VRChat's CPU use and whether it decodes on NVDEC or the CPU (sample_linux.go).
 package dash
 
@@ -133,7 +133,7 @@ func sampleLoop(stop <-chan struct{}) {
 		select {
 		case <-stop:
 			return
-		case <-time.After(2 * time.Second):
+		case <-time.After(time.Second):
 		}
 	}
 }
@@ -220,15 +220,21 @@ func Handler(extra map[string]http.HandlerFunc) http.Handler {
 		h := append([]sample(nil), history...)
 		mu.Unlock()
 		proxy, nvdec := events()
+		np := nowPlaying()
+		var meta *videoMeta
+		if np != nil {
+			meta = metaFor(np["video"])
+		}
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]any{
 			"history": h, "settings": settings(), "sessions": sessions(), "proxy": proxy, "nvdec": nvdec,
-			"controls": controls(), "events": playbackEvents(), "now": nowPlaying(), "alerts": alerts(),
+			"controls": controls(), "events": playbackEvents(), "now": np, "meta": meta, "alerts": alerts(),
 			"platform": runtime.GOOS, "app": appInfo(), "proton": protonChecks(),
 		})
 	})
 	mux.HandleFunc("/api/control", handleControl)
 	mux.HandleFunc("/api/report", handleReport)
+	mux.HandleFunc("/api/thumb", handleThumb)
 	mux.HandleFunc("/help/", func(w http.ResponseWriter, r *http.Request) {
 		name := strings.TrimPrefix(r.URL.Path, "/help/")
 		b, err := helpFS.ReadFile("help/" + name)

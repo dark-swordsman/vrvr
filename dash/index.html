@@ -60,15 +60,33 @@ th.num { text-align: right; }
 .ev td.s { white-space: nowrap; color: var(--text-secondary); font-family: system-ui, sans-serif; }
 .lv { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
 .evbox { max-height: 320px; overflow: auto; }
-.alerts { margin-bottom: 12px; border-left: 4px solid var(--neutral); }
+/* Alerts: the bar keeps one line's height; the list floats over the cards below it. New alerts
+   show it for a few seconds (peek); clicking the bar opens it with the modal backdrop (open). */
+.alerts-wrap { position: relative; margin-bottom: 12px; }
+.alerts-wrap.open { z-index: 51; }
+.alerts { border-left: 4px solid var(--neutral); }
 .alerts.error { border-left-color: var(--bad); }
 .alerts.warn { border-left-color: var(--warning); }
-.alerts .head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.alerts .head h2 { margin: 0; }
-.alerts .sum { font-size: 13px; color: var(--text-muted); }
+.alerts.has { cursor: pointer; }
+.alerts.has:hover { background: var(--btn); }
+.alerts .head { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.alerts .head h2 { margin: 0; flex: none; }
+.alerts .sum { font-size: 13px; color: var(--text-muted); flex: none; }
 .alerts .sum b { font-weight: 600; }
+.alerts .top1 { font-size: 13px; color: var(--text-secondary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.alerts .chev { margin-left: auto; flex: none; color: var(--text-muted); font-size: 12px; transition: transform .15s; }
+.alerts-wrap.peek .chev, .alerts-wrap.open .chev { transform: rotate(180deg); }
+.alerts-pop { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 40; max-height: min(60vh, 520px); overflow: auto;
+              border-left: 4px solid var(--neutral); box-shadow: 0 12px 40px rgba(0, 0, 0, .45);
+              opacity: 0; transform: translateY(-4px); pointer-events: none; transition: opacity .18s, transform .18s; }
+.alerts-pop.error { border-left-color: var(--bad); }
+.alerts-pop.warn { border-left-color: var(--warning); }
+.alerts-wrap.peek .alerts-pop, .alerts-wrap.open .alerts-pop { opacity: 1; transform: none; pointer-events: auto; }
+.alerts-back { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .55); }
+.alerts-back[hidden] { display: none; }
 .al { display: grid; grid-template-columns: 58px 1fr auto; gap: 2px 10px; padding: 7px 0; border-top: 1px solid var(--grid); }
-.al:first-of-type { margin-top: 6px; }
+.al:first-child { border-top: 0; padding-top: 0; }
+.al:last-child { padding-bottom: 0; }
 .al .tag { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding-top: 2px; }
 .al .ti { font-weight: 600; }
 .al .when { color: var(--text-muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -95,6 +113,7 @@ th.num { text-align: right; }
 @keyframes pulse { 50% { opacity: .45; } }
 body.loading .seg button, body.loading .app .btns button { opacity: .45; pointer-events: none; }
 body.hasapp #app[hidden] { display: block; }
+body.hasapp #toolsBtn[hidden] { display: inline-block; }
 body.loading:not(.nolinux) #protonCard[hidden] { display: block; }
 .cols { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; margin-bottom: 12px; }
 .col { display: grid; gap: 12px; min-width: 0; }
@@ -103,13 +122,69 @@ body.loading:not(.nolinux) #protonCard[hidden] { display: block; }
 .stack > section:first-of-type { border-top: 0; padding-top: 2px; }
 .stack > section:last-child { padding-bottom: 0; }
 .stack h2 { margin-bottom: 4px; }
-.charts .chart { height: 90px; margin-bottom: 4px; }
+.np { display: grid; gap: 12px 20px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); margin-bottom: 12px; }
+@media (max-width: 760px) { .np { grid-template-columns: minmax(0, 1fr); } .np-r { order: -1; } }
+.np-l > section { padding: 10px 0; border-top: 1px solid var(--grid); }
+.np-l > section:first-child { border-top: 0; padding-top: 2px; }
+.np-l > section:last-child { padding-bottom: 0; }
+.np-l h2 { margin-bottom: 4px; }
+.np-r .thumb { aspect-ratio: 16 / 9; max-width: 100%; border-radius: 7px; background: var(--grid); overflow: hidden; }
+.np-r .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.np-r .np-sec { padding: 10px 0 0; margin-top: 10px; border-top: 1px solid var(--grid); }
+.np-r .np-sec h2 { margin-bottom: 4px; }
+.np-title { font-size: 16px; font-weight: 600; margin-top: 10px; overflow-wrap: anywhere; }
+.np h3.sub { font-size: 13px; font-weight: 600; color: var(--text-secondary); margin: 0 0 4px; }
+table.small { font-size: 12px; }
+.more { margin-top: 12px; }
+.more > summary { cursor: pointer; padding: 10px 14px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+                  font-weight: 600; color: var(--text-secondary); }
+.more[open] > summary { margin-bottom: 12px; }
+.more-warn { color: var(--warning); font-weight: 600; }
+.more-body { display: grid; gap: 12px; }
+.charts .chart { height: 72px; margin-bottom: 4px; }
+/* The left column fills the card's height (set by the right side): the charts share what's left
+   after the headings and SABR sessions, each at least 56 px. */
+.np-l { display: flex; flex-direction: column; }
+.np-l > section.charts { flex: 1 1 auto; display: flex; flex-direction: column; }
+.crow { flex: 1 1 0; min-height: 56px; display: grid; grid-template-columns: 5.6em minmax(0, 1fr); gap: 0; margin-bottom: 8px; }
+/* the chart sits on the idle-button color; its current value is a tab in the active-button purple
+   joined to its left edge (like a nail on a finger) */
+.crow .cframe { min-height: 0; display: flex; padding: 6px 8px 4px 4px; border: 1px solid var(--btn); border-left: 0;
+                border-radius: 0 8px 8px 0; }
+.crow .chart { flex: 1; height: auto; min-height: 0; margin: 0; position: relative; overflow: hidden; }
+.crow .chart canvas { position: absolute; inset: 0; width: 100%; height: 100%; } /* its pixel size mustn't size the box */
+.crow .cval { display: flex; align-items: center; justify-content: center; padding: 6px 10px; border-radius: 8px 0 0 8px;
+              background: var(--selected); color: var(--selected-text); }
 .charts h3 { font-size: 13px; font-weight: 600; color: var(--text-secondary); margin: 8px 0 2px; }
 .charts h3:first-of-type { margin-top: 0; }
 button { accent-color: var(--series-1); }
 .app .head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .app .head h2 { margin: 0; }
 .app .phase { font-size: 13px; color: var(--text-muted); }
+.modal { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .55); display: flex; align-items: flex-start;
+         justify-content: center; padding: max(24px, env(safe-area-inset-top, 0px)) 16px 24px; overflow-y: auto; }
+.modal[hidden] { display: none; }
+.modal .dialog { width: min(640px, 100%); box-shadow: 0 12px 40px rgba(0, 0, 0, .45); }
+.modal .dialog .head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.modal .dialog .head h2 { margin: 0; }
+.modal .x { margin-left: auto; font: inherit; font-size: 20px; line-height: 1; padding: 2px 10px; border: 1px solid var(--border);
+            border-radius: 7px; background: var(--btn); color: var(--btn-text); cursor: pointer; }
+.modal .x:hover { background: var(--btn-hover); }
+.tools button.danger { background: var(--btn-armed); color: #fff; border-color: var(--btn-armed); }
+.tools button.danger:not(:disabled):hover { background: var(--bad); }
+body.modal-open { overflow: hidden; }
+.tools { display: grid; gap: 6px; margin-top: 10px; }
+.tools button { display: block; width: 100%; text-align: left; font: inherit; padding: 8px 12px; border: 1px solid var(--border);
+                border-radius: 8px; background: var(--btn); color: var(--btn-text); cursor: pointer; }
+.tools button b { display: block; font-size: 14px; font-weight: 600; }
+.tools button span { display: block; font-size: 12px; margin-top: 2px; opacity: .8; }
+.tools button:not(:disabled):hover { background: var(--btn-hover); }
+.tools button:disabled { opacity: .5; cursor: wait; }
+.tools button[hidden] { display: none; }
+.tools button.primary { background: var(--selected); color: var(--selected-text); border-color: var(--selected); }
+.tools button.primary:not(:disabled):hover { background: var(--series-1); }
+body.loading .tools button { opacity: .45; pointer-events: none; }
+.release:empty { display: none; }
 .app table { margin-top: 8px; }
 .pretag { font-size: 12px; font-weight: 600; vertical-align: middle; padding: 1px 7px; border-radius: 7px; background: var(--warning); color: #000; }
 .release { margin-top: 10px; font-size: 13px; color: var(--text-secondary); }
@@ -189,6 +264,7 @@ body.helpview #help[hidden] { display: block !important; }
       <span class="st-msg pending" id="stMsg">waiting for the first update</span>
       <span class="st-state pending" id="stState"><span class="spin"></span><span class="ldot"></span><span id="stStateText">Loading</span></span>
     </div>
+    <button class="helpbtn" id="toolsBtn" hidden>Settings &amp; tools</button>
     <button class="helpbtn" id="helpBtn">Help</button>
   </div>
 </div>
@@ -202,33 +278,44 @@ body.helpview #help[hidden] { display: block !important; }
   <div class="card helpdoc" id="helpDoc"></div>
 </div>
 
-<div class="card alerts" id="alerts">
-  <div class="head"><h2>Alerts</h2><span class="sum" id="alertSum">checking…</span></div>
-  <div id="alertList"></div>
+<div class="alerts-back" id="alertsBack" hidden></div>
+<div class="alerts-wrap" id="alertsWrap">
+  <div class="card alerts" id="alerts" role="button" tabindex="0" aria-expanded="false" aria-controls="alertList">
+    <div class="head"><h2>Alerts</h2><span class="sum" id="alertSum">checking…</span><span class="top1" id="alertTop"></span><span class="chev" id="alertChev" hidden>▾</span></div>
+  </div>
+  <div class="card alerts-pop" id="alertList"></div>
 </div>
 
-<div class="cols">
-<div class="col">
-  <div class="card stack">
+<div class="card np" id="npCard">
+  <div class="np-l">
+    <section class="charts">
+      <h3>GPU video decoder (%)</h3><div class="crow"><div class="big cval" id="vDec">–</div><div class="cframe"><div class="chart"><canvas id="cDec"></canvas></div></div></div>
+      <h3 class="linux-only">VRChat CPU (cores)</h3><div class="crow linux-only"><div class="big cval" id="vCpu">–</div><div class="cframe"><div class="chart"><canvas id="cCpu"></canvas></div></div></div>
+      <h3>GPU load (%)</h3><div class="crow"><div class="big cval" id="vGpu">–</div><div class="cframe"><div class="chart"><canvas id="cGpu"></canvas></div></div></div>
+    </section>
     <section>
+      <h3 class="sub">SABR sessions</h3>
+      <table id="sessions" class="small"></table>
+    </section>
+  </div>
+  <div class="np-r">
+    <div class="thumb" id="npThumbBox"><img id="npThumb" alt="" hidden></div>
+    <div class="np-title" id="npTitle"></div>
+    <div class="note" id="npChannel"></div>
+    <section class="np-sec">
       <h2>Now playing</h2>
       <div class="big" id="npMain">–</div>
       <div class="note" id="npNote"></div>
     </section>
-    <section class="linux-only">
+    <section class="np-sec linux-only">
       <h2>Decoding</h2>
       <div class="mode"><span class="dot" id="modeDot"></span><span id="modeText">…</span></div>
       <div class="note" id="modeNote"></div>
     </section>
-    <section><h2>GPU video decoder now</h2><div class="big" id="decNow">–</div><div class="note">nvidia-smi utilization.decoder</div></section>
-    <section class="linux-only"><h2>VRChat CPU now</h2><div class="big" id="cpuNow">–</div><div class="note">cores (100% of one core = 1.0)</div></section>
-  </div>
-  <div class="card charts">
-    <h3>GPU video decoder (%)</h3><div class="chart"><canvas id="cDec"></canvas></div>
-    <h3 class="linux-only">VRChat CPU (cores)</h3><div class="chart linux-only"><canvas id="cCpu"></canvas></div>
-    <h3>GPU load (%)</h3><div class="chart"><canvas id="cGpu"></canvas></div>
   </div>
 </div>
+
+<div class="cols">
 <div class="col">
   <div class="card stack">
     <section>
@@ -260,21 +347,62 @@ body.helpview #help[hidden] { display: block !important; }
       <div class="note" id="cNote"></div>
     </section>
   </div>
+</div>
+<div class="col">
   <div class="card app" id="app" hidden>
     <div class="head"><h2 id="appTitle">App</h2><span class="phase" id="appPhase"></span></div>
-    <table id="appProcs"></table>
-    <table id="appDeps" style="margin-top:12px"></table>
-    <div class="release" id="release"></div>
-    <div class="btns">
-      <button id="btnSetup" hidden>Set up…</button>
-      <button data-a="update" id="btnUpdate">Update components now</button>
-      <button data-a="check-app-update">Check for app updates</button>
-      <button data-a="restart">Restart proxy and token server</button>
-      <button data-a="logs" id="btnLogs">Open logs folder</button>
-      <button id="btnReport">Report a problem…</button>
-      <button id="btnRemove" hidden>Remove…</button>
+    <div id="appMain">
+      <table id="appProcs"></table>
+      <table id="appDeps" style="margin-top:12px"></table>
     </div>
+    <div class="release" id="release"></div>
     <div class="note" id="appNote"></div>
+  </div>
+</div>
+</div>
+
+<details class="more" id="moreBox">
+  <summary>Details: settings in effect, playback events, logs, Proton fixes <span class="more-warn" id="moreWarn"></span></summary>
+  <div class="more-body">
+  <div class="card"><h2>Settings in effect</h2><table id="settings"></table></div>
+  <div class="card proton" id="protonCard" hidden>
+  <h2>Proton fixes</h2>
+  <div class="note">What VRChat under Proton needs for NVDEC decoding, RTSP and H.264 (linux/proton). The right column says where each is fixed; Guided fixes… walks through them.</div>
+  <table id="proton"></table>
+  <div class="btns" id="protonBtns" hidden><button id="btnProtonFix">Guided fixes…</button></div>
+  <div class="setup" id="fixBox" hidden>
+    <h3>Proton fixes, step by step</h3>
+    <div class="note">All optional: videos play without them (decoded on the CPU, no RTSP). Each step says what it needs; nothing here needs root.</div>
+    <ul id="fixList"></ul>
+    <div class="note" id="fixMsg" style="white-space:pre-wrap"></div>
+    <div class="btns"><button id="fixClose">Close</button></div>
+  </div>
+</div>
+  <div class="grid" style="margin-top:12px">
+  <div class="card wide"><h2>Playback events (last 30 min)</h2>
+    <div class="note">Player waits, failed segments and stalls from vrvr-proxy; video errors, retries and what each link resolved to from VRChat's log.</div>
+    <div class="evbox"><table class="ev" id="events"></table></div></div>
+</div>
+  <div class="grid" style="margin-top:12px">
+  <div class="card wide"><h2>Resolver and SABR (proxy log)</h2><pre class="log" id="proxy"></pre></div>
+  <div class="card wide linux-only"><h2>vrcnvdec status log</h2><pre class="log" id="nvdec"></pre></div>
+</div>
+  </div>
+</details>
+<div class="modal" id="toolsModal" hidden>
+  <div class="dialog card app" role="dialog" aria-modal="true" aria-labelledby="toolsTitle">
+    <div class="head"><h2 id="toolsTitle">Settings &amp; tools</h2><button class="x" id="toolsClose" aria-label="Close">×</button></div>
+    <div class="note" id="releaseInfo"></div>
+    <div class="tools">
+      <button data-a="check-app-update"><b>Check for app updates</b><span>Asks GitHub for a newer release of this app. It only tells you; nothing is downloaded.</span></button>
+      <button data-a="restart"><b>Restart proxy and token server</b><span>Restarts the two programs that resolve videos. A video that is playing may stall for a moment.</span></button>
+      <button data-a="update" id="btnUpdate"><b>Update components now</b><span>yt-dlp, its SABR build and the PO token server. They also update by themselves once a day.</span></button>
+      <button id="btnSetup" hidden><b>Set up…</b><span>Installs the background services and components into your home folder. Lists every change first; nothing needs root.</span></button>
+      <button id="btnRemove" class="danger" hidden><b>Remove…</b><span>Lists everything the app installed, then deletes it and puts VRChat's own yt-dlp.exe back.</span></button>
+      <button id="btnReport"><b>Report a problem…</b><span>Builds a report with your personal data taken out, to attach to a GitHub issue.</span></button>
+      <button data-a="logs" id="btnLogs"><b>Open logs folder</b><span>app.log, proxy.log and pot.log, for a closer look or to send along.</span></button>
+    </div>
+    <div class="note" id="toolsNote"></div>
     <div class="setup" id="setupBox" hidden>
       <h3 id="setupHead">What Set up will change</h3>
       <div class="note" id="setupNote">Everything goes into your home folder (no root). Nothing changes until you press Apply.</div>
@@ -297,41 +425,13 @@ body.helpview #help[hidden] { display: block !important; }
     </div>
   </div>
 </div>
-</div>
-
-<div class="grid two">
-  <div class="card"><h2>Settings in effect</h2><table id="settings"></table></div>
-  <div class="card"><h2>SABR sessions</h2><table id="sessions"></table></div>
-</div>
-<div class="card proton" id="protonCard" style="margin-top:12px" hidden>
-  <h2>Proton fixes</h2>
-  <div class="note">What VRChat under Proton needs for NVDEC decoding, RTSP and H.264 (linux/proton). The right column says where each is fixed; Guided fixes… walks through them.</div>
-  <table id="proton"></table>
-  <div class="btns" id="protonBtns" hidden><button id="btnProtonFix">Guided fixes…</button></div>
-  <div class="setup" id="fixBox" hidden>
-    <h3>Proton fixes, step by step</h3>
-    <div class="note">All optional: videos play without them (decoded on the CPU, no RTSP). Each step says what it needs; nothing here needs root.</div>
-    <ul id="fixList"></ul>
-    <div class="note" id="fixMsg" style="white-space:pre-wrap"></div>
-    <div class="btns"><button id="fixClose">Close</button></div>
-  </div>
-</div>
-<div class="grid" style="margin-top:12px">
-  <div class="card wide"><h2>Playback events (last 30 min)</h2>
-    <div class="note">Player waits, failed segments and stalls from vrvr-proxy; video errors, retries and what each link resolved to from VRChat's log.</div>
-    <div class="evbox"><table class="ev" id="events"></table></div></div>
-</div>
-<div class="grid" style="margin-top:12px">
-  <div class="card wide"><h2>Resolver and SABR (proxy log)</h2><pre class="log" id="proxy"></pre></div>
-  <div class="card wide linux-only"><h2>vrcnvdec status log</h2><pre class="log" id="nvdec"></pre></div>
-</div>
 
 <script>
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const fmtT = t => new Date(t * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'});
 let hist = [];
 const WINDOW = 150; // seconds shown
-const REFRESH = 2;  // seconds between updates
+const REFRESH = 1;  // seconds between updates
 
 // One single-series line chart with a recessive grid and a hover crosshair + tooltip.
 function chart(id, key, unit, fixedMax) {
@@ -380,6 +480,7 @@ function chart(id, key, unit, fixedMax) {
   }
   box.addEventListener('mousemove', e => { hover = e.offsetX; draw(); });
   box.addEventListener('mouseleave', () => { hover = null; draw(); });
+  new ResizeObserver(() => draw()).observe(box); // the box grows with the card (flex)
   return draw;
 }
 const charts = [chart('cDec', 'dec', '%', 100), chart('cCpu', 'cpu', ' cores'), chart('cGpu', 'gpu', '%', 100)];
@@ -449,18 +550,60 @@ document.querySelectorAll('#fSeg button').forEach(b => b.onclick = () => setCont
 document.querySelectorAll('#rSeg button').forEach(b => b.onclick = () => setControl({resolver: b.dataset.v}, b.parentElement));
 document.querySelectorAll('#cSeg button').forEach(b => b.onclick = () => setControl({cookies: b.dataset.v}, b.parentElement));
 const LV = {error: '--bad', warn: '--warning', info: '--neutral'};
+const RANK = {error: 0, warn: 1, info: 2};
+// The list floats over the cards. A new alert (level + title not seen before) shows it for
+// PEEK_MS; clicking the bar opens it with the modal backdrop until clicked again (or Esc).
+const PEEK_MS = 8000;
+let alertsSeen = null, alertsOpen = false, peekTimer = 0, alertCount = 0;
+function alertsMode(peek) {
+  const wrap = document.getElementById('alertsWrap'), open = alertsOpen && alertCount > 0;
+  wrap.classList.toggle('open', open);
+  wrap.classList.toggle('peek', !open && peek && alertCount > 0);
+  document.getElementById('alertsBack').hidden = !open;
+  document.body.classList.toggle('modal-open', open || !document.getElementById('toolsModal').hidden);
+  document.getElementById('alerts').setAttribute('aria-expanded', String(open));
+}
+function peekAlerts() {
+  clearTimeout(peekTimer);
+  alertsMode(true);
+  peekTimer = setTimeout(() => alertsMode(false), PEEK_MS);
+}
+function toggleAlerts(on) {
+  clearTimeout(peekTimer);
+  alertsOpen = on;
+  alertsMode(false);
+}
+document.getElementById('alerts').onclick = () => { if (alertCount) toggleAlerts(!alertsOpen); };
+document.getElementById('alerts').onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && alertCount) { e.preventDefault(); toggleAlerts(!alertsOpen); } };
+document.getElementById('alertsBack').onclick = () => toggleAlerts(false);
+addEventListener('keydown', e => { if (e.key === 'Escape' && alertsOpen) toggleAlerts(false); });
+// hovering the floating list keeps a peek open; leaving it starts the timer again
+document.getElementById('alertList').onmouseenter = () => { if (!alertsOpen) clearTimeout(peekTimer); };
+document.getElementById('alertList').onmouseleave = () => { if (!alertsOpen && document.getElementById('alertsWrap').classList.contains('peek')) peekAlerts(); };
 function showAlerts(list) {
-  const box = document.getElementById('alerts'), n = {error: 0, warn: 0, info: 0};
+  const box = document.getElementById('alerts'), pop = document.getElementById('alertList'), n = {error: 0, warn: 0, info: 0};
+  list = [...list].sort((a, b) => RANK[a.level] - RANK[b.level]);
   list.forEach(a => n[a.level]++);
-  box.className = 'card alerts' + (n.error ? ' error' : n.warn ? ' warn' : '');
+  const lvl = n.error ? ' error' : n.warn ? ' warn' : '';
+  box.className = 'card alerts' + lvl + (list.length ? ' has' : '');
+  pop.className = 'card alerts-pop' + lvl;
   document.getElementById('alertSum').innerHTML = list.length
     ? ['error', 'warn', 'info'].filter(l => n[l]).map(l => `<b style="color:${css(LV[l])}">${n[l]} ${l === 'warn' ? 'warning' : l}${n[l] > 1 && l !== 'info' ? 's' : ''}</b>`).join(' · ') +
       (n.error || n.warn ? '' : ' · nothing broken')
     : 'None. Checked services, PO tokens, restream, lookups, decoding and VRChat\'s player (last 15 min).';
-  document.getElementById('alertList').innerHTML = list.map(a =>
+  // the most urgent one, on the bar itself
+  document.getElementById('alertTop').textContent = list.length ? '· ' + list[0].title : '';
+  document.getElementById('alertChev').hidden = !list.length;
+  pop.innerHTML = list.map(a =>
     `<div class="al ${a.level}"><span class="tag" style="color:${css(LV[a.level])}">${a.level === 'warn' ? 'warning' : a.level}</span>` +
     `<span class="ti">${esc(a.title)}</span><span class="when">${esc(a.last)}${a.n > 1 ? ` · ×${a.n}` : ''}</span>` +
     `<span class="d">${esc(a.detail)}</span>${a.hint ? `<span class="h">${esc(a.hint)}</span>` : ''}</div>`).join('');
+  alertCount = list.length;
+  const keys = list.map(a => a.level + '\n' + a.title), fresh = keys.some(k => !alertsSeen || !alertsSeen.has(k));
+  alertsSeen = new Set(keys);
+  if (!alertCount) { alertsOpen = false; clearTimeout(peekTimer); alertsMode(false); }
+  else if (fresh && !alertsOpen) peekAlerts();
+  else if (alertsOpen) alertsMode(false);
 }
 
 const ST = {running: '--good', active: '--good', starting: '--warning', stopping: '--warning', stopped: '--neutral', failed: '--bad', waiting: '--neutral', 'not installed': '--bad'};
@@ -476,15 +619,15 @@ function ctlButtons(p) {
 function showApp(a) {
   const box = document.getElementById('app');
   box.hidden = !a;
+  document.getElementById('toolsBtn').hidden = !a;
   if (!a) return;
   const sd = a.backend === 'systemd';
   document.getElementById('appTitle').textContent = sd ? 'Services' : 'App';
-  document.getElementById('btnUpdate').textContent = 'Update components now';
-  document.getElementById('btnLogs').textContent = sd ? 'Where are the logs?' : 'Open logs folder';
+  document.getElementById('btnLogs').hidden = sd; // Linux: the logs are in the journal (Help → Troubleshooting)
   document.getElementById('appPhase').textContent = a.phase || '';
-  document.getElementById('appProcs').innerHTML = `<tr><th>${sd ? 'Unit' : 'Program'}</th><th>State</th><th>Since</th><th></th></tr>` + (a.procs || []).map(p =>
+  document.getElementById('appProcs').innerHTML = `<tr><th>${sd ? 'Unit' : 'Program'}</th><th>State</th><th></th></tr>` + (a.procs || []).map(p =>
     `<tr><td class="k" title="${esc(p.name)}">${esc(p.name)}</td><td class="st"><span class="lv" style="background:${css(ST[p.state] || '--neutral')}"></span>${esc(p.state)}` +
-    `${p.restarts ? ` · ${p.restarts} restarts` : ''}</td><td class="since">${esc(p.since || '')}</td><td class="ctl">${ctlButtons(p)}</td></tr>`).join('');
+    `${p.restarts ? ` · ${p.restarts} restarts` : ''}</td><td class="ctl">${ctlButtons(p)}</td></tr>`).join('');
   document.getElementById('appDeps').innerHTML = '<tr><th>Component</th><th>Version</th></tr>' + Object.entries(a.deps || {}).sort()
     .map(([k, v]) => `<tr><td class="k">${esc(k)}</td><td class="v">${esc(v)}</td></tr>`).join('');
   showSetup(a.setup);
@@ -493,6 +636,18 @@ function showApp(a) {
   document.getElementById('preTag').hidden = !pre;
   if (pre) document.getElementById('preTag').textContent = pre.split('.')[0];
 }
+// Settings & tools: a modal over the page (version, the tool buttons, the Set up/Remove list,
+// the report). Opens by itself once while nothing is set up, so Set up… is the first thing seen.
+function showMore(on) {
+  document.getElementById('toolsModal').hidden = !on;
+  document.body.classList.toggle('modal-open', on || alertsOpen);
+  if (on) document.getElementById('toolsClose').focus();
+}
+document.getElementById('toolsBtn').onclick = () => showMore(true);
+document.getElementById('toolsClose').onclick = () => showMore(false);
+document.getElementById('toolsModal').addEventListener('click', e => { if (e.target.id === 'toolsModal') showMore(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('toolsModal').hidden) showMore(false); });
+let moreAuto = false; // not set up yet: start on the page with Set up…, once
 // App updates: notify only. The release page opens in the browser (the app never downloads it).
 let releaseShown = '';
 function showRelease(r) {
@@ -503,6 +658,7 @@ function showRelease(r) {
   if (key === releaseShown) return; // keep the button stable between updates
   releaseShown = key;
   box.className = 'release' + (r.available ? ' new' : '');
+  const info = document.getElementById('releaseInfo');
   const checked = r.checked ? ` (checked ${esc(r.checked)})` : ' (not checked yet)';
   if (r.available) {
     box.innerHTML = `<b>VR Video Resolver ${esc(r.latest)} is available</b> (you have ${esc(r.current)}). ` +
@@ -510,15 +666,18 @@ function showRelease(r) {
       '<button id="btnRelease">Open release page</button>';
     document.getElementById('btnRelease').onclick = () => appPost({action: 'open-release'});
   } else {
-    box.textContent = `VR Video Resolver ${r.current}` + (r.latest ? ' · latest release ' + r.latest : ' · no release published yet') +
-      checked + (r.error ? ' · last check failed: ' + r.error : '');
+    box.textContent = '';
   }
+  info.textContent = `VR Video Resolver ${r.current}` + (r.latest ? ' · latest release ' + r.latest : ' · no release published yet') +
+    checked + (r.error ? ' · last check failed: ' + r.error : '');
 }
 async function appPost(body) {
   try {
     const r = await fetch('/api/app', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Vrc-Dash': '1'}, body: JSON.stringify(body)});
-    document.getElementById('appNote').textContent = await r.text();
-  } catch (e) { document.getElementById('appNote').textContent = 'Failed: ' + e.message; }
+    const t = await r.text();
+    document.getElementById('appNote').textContent = t;
+    document.getElementById('toolsNote').textContent = t;
+  } catch (e) { document.getElementById('appNote').textContent = document.getElementById('toolsNote').textContent = 'Failed: ' + e.message; }
 }
 // Guided Proton fixes (Linux app): the list from the app; each step has its own button.
 const FS = {ok: '--good', todo: '--warning', blocked: '--bad', optional: '--neutral', manual: '--neutral'};
@@ -644,7 +803,11 @@ function showSetup(su) {
   const btn = document.getElementById('btnSetup');
   btn.hidden = !su;
   if (!su) return;
-  btn.textContent = su.installed ? 'Repair…' : 'Set up…';
+  btn.querySelector('b').textContent = su.installed ? 'Repair…' : 'Set up…';
+  btn.querySelector('span').textContent = su.installed
+    ? 'Compares everything with what this version of the app carries and fixes what differs: after an app update, a deleted file, a stopped service. Lists the changes first.'
+    : 'Installs the background services and components into your home folder. Lists every change first; nothing needs root.';
+  if (!su.installed && !moreAuto) { moreAuto = true; showMore(true); }
   btn.classList.toggle('primary', !su.installed);
   btn.disabled = su.running;
   const rm = document.getElementById('btnRemove');
@@ -659,7 +822,7 @@ function showSetup(su) {
   }
   if (setupOpen && was && !su.running) openSetup(); // show what's left (normally nothing)
 }
-document.querySelectorAll('#app .btns button[data-a]').forEach(b => b.onclick = async () => {
+document.querySelectorAll('#app .tools button[data-a]').forEach(b => b.onclick = async () => {
   b.disabled = true;
   await appPost({action: b.dataset.a});
   b.disabled = false;
@@ -683,6 +846,9 @@ document.getElementById('appProcs').addEventListener('click', async e => {
 const PS = {ok: '--good', warn: '--warning', bad: '--bad', unknown: '--neutral'};
 function showProton(rows, hasApp) {
   const box = document.getElementById('protonCard');
+  // Details is closed by default: say on its bar when a Proton row needs a look.
+  const bad = (rows || []).filter(r => r.status === 'warn' || r.status === 'bad').length;
+  document.getElementById('moreWarn').textContent = bad ? `· Proton fixes: ${bad} need${bad > 1 ? '' : 's'} a look` : '';
   box.hidden = !rows || !rows.length;
   if (box.hidden) return;
   document.getElementById('protonBtns').hidden = !hasApp;
@@ -704,8 +870,10 @@ async function tick() {
       document.getElementById('modeText').textContent = label;
       document.getElementById('modeDot').style.background = css(color);
       document.getElementById('modeNote').textContent = note + (last.cpuDecThreads ? ` (${last.cpuDecThreads} threads)` : '');
-      document.getElementById('decNow').textContent = last.dec >= 0 ? last.dec + '%' : 'n/a';
-      document.getElementById('cpuNow').textContent = last.cpu.toFixed(2);
+      // current values beside the charts
+      document.getElementById('vDec').textContent = last.dec >= 0 ? Math.round(last.dec) + '%' : 'n/a';
+      document.getElementById('vCpu').textContent = last.cpu >= 0 ? last.cpu.toFixed(2) : 'n/a';
+      document.getElementById('vGpu').textContent = last.gpu >= 0 ? Math.round(last.gpu) + '%' : 'n/a';
     }
     // This page's own settings first (a settings dialog may change them later), then the game's.
     const page = [['page refresh', `every ${REFRESH} s`], ['chart history', `${WINDOW / 60} min`]];
@@ -723,6 +891,7 @@ async function tick() {
       ? np.resolution + (np.fps ? ` · ${np.fps} fps` : '') : (np ? 'resolution unknown' : 'nothing yet');
     document.getElementById('npNote').textContent = np
       ? [np.source, np.codec, np.format, np.player, 'since ' + np.since].filter(Boolean).join(' · ') : '';
+    showMeta(np, d.meta);
     document.getElementById('events').innerHTML = (d.events || []).slice().reverse().map(e =>
       `<tr><td class="t">${esc(e.t)}</td><td class="s"><span class="lv" style="background:${css(LV[e.level] || '--neutral')}"></span>${e.src === 'proxy' ? 'proxy' : 'VRChat'}</td>` +
       `<td>${esc(e.msg)}${e.n > 1 ? ` <span class="note">×${e.n}</span>` : ''}</td></tr>`).join('') || '<tr><td>No playback events.</td></tr>';
@@ -741,6 +910,30 @@ async function tick() {
     else setStatus('lost', 'Connection lost', 'bad', 'Not reachable since ' + failSince.toLocaleTimeString());
   }
 }
+// Right side of Now playing: thumbnail, title and channel of the YouTube video (dash/meta.go
+// fetches them once per video; the image comes from this app, not from YouTube).
+let thumbID = '';
+function showMeta(np, m) {
+  const img = document.getElementById('npThumb');
+  const id = m && m.thumb ? m.id : '';
+  if (id !== thumbID) {
+    thumbID = id;
+    img.hidden = !id;
+    if (id) img.src = '/api/thumb?id=' + encodeURIComponent(id);
+  }
+  document.getElementById('npTitle').textContent = m ? m.title
+    : np && np.video ? 'YouTube video ' + np.video : np && np.page ? np.page : np ? '' : 'Nothing played yet';
+  document.getElementById('npChannel').textContent = m ? m.channel : np && np.video ? 'loading title…' : '';
+}
+// The Details section remembers whether it was open (this viewer only).
+(function () {
+  const box = document.getElementById('moreBox');
+  try { box.open = localStorage.getItem('vrvr.details') === 'open'; } catch (e) {}
+  box.addEventListener('toggle', () => {
+    try { localStorage.setItem('vrvr.details', box.open ? 'open' : 'closed'); } catch (e) {}
+    if (box.open) charts.forEach(c => c());
+  });
+})();
 // Placeholders until the first answer, so the cards have their final shape while it loads.
 (function skeleton() {
   const bar = w => `<span class="sk" style="width:${w}"></span>`;
@@ -748,14 +941,13 @@ async function tick() {
   const big = w => `<span class="sk" style="width:${w};height:22px"></span>`;
   if (!document.body.classList.contains('nolinux')) { // Linux app = systemd services (until the first answer says otherwise)
     document.getElementById('appTitle').textContent = 'Services';
-    document.getElementById('btnUpdate').textContent = 'Update components now';
-    document.getElementById('btnLogs').textContent = 'Where are the logs?';
+    document.getElementById('btnLogs').hidden = true;
   }
-  ['npMain', 'decNow', 'cpuNow'].forEach(id => document.getElementById(id).innerHTML = big('90px'));
+  ['npMain', 'vDec', 'vCpu', 'vGpu'].forEach(id => document.getElementById(id).innerHTML = big(id === 'npMain' ? '90px' : '52px'));
   document.getElementById('modeText').innerHTML = big('160px');
   document.getElementById('appPhase').innerHTML = bar('160px');
-  document.getElementById('appProcs').innerHTML = '<tr><th>Unit</th><th>State</th><th>Since</th><th></th></tr>' +
-    Array.from({length: 6}, () => `<tr><td class="k">${bar('70%')}</td><td class="st">${bar('64px')}</td><td class="since">${bar('58px')}</td>` +
+  document.getElementById('appProcs').innerHTML = '<tr><th>Unit</th><th>State</th><th></th></tr>' +
+    Array.from({length: 6}, () => `<tr><td class="k">${bar('70%')}</td><td class="st">${bar('64px')}</td>` +
       '<td class="ctl"><span class="seg"><button disabled>Restart</button><button disabled>Stop</button></span></td></tr>').join('');
   document.getElementById('appDeps').innerHTML = '<tr><th>Component</th><th>Version</th></tr>' + rows(4, ['90px', '60%']);
   document.getElementById('settings').innerHTML = rows(2, ['90px', '80%']);

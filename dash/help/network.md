@@ -16,6 +16,7 @@ Only when a world's video player loads a video.
 | `www.google.com` | with the token challenge above | the BotGuard script the challenge names | the bgutil PO token server |
 | `jnn-pa.googleapis.com` | with the token challenge above | `GenerateIT`: turns the challenge answer into a token | the bgutil PO token server |
 | any other video site (Twitch, Vimeo, SoundCloud, …) | a world plays a link that isn't YouTube and isn't a plain media file | the page, to find the media link, exactly as VRChat's own `yt-dlp.exe` would | yt-dlp, run by the proxy |
+| `www.youtube.com` (`/oembed`), `i.ytimg.com` | once per YouTube video shown in Now playing | its title, channel and thumbnail, fetched by the app (the page shows the thumbnail from the app, not from YouTube) | the app |
 
 Plain media links (`.mp4`, `.m3u8`, …) and `rtsp://`/`rtmp://` links are passed to VRChat's player unchanged; the proxy doesn't fetch them.
 

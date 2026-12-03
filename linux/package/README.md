@@ -12,7 +12,7 @@ Better video playback in VRChat under Proton: YouTube up to 4K through its own r
 
 1. Close any other program that replaces VRChat's `yt-dlp.exe` (another resolver), if one runs.
 2. Unpack this folder anywhere and run `./vrvr`.
-3. In the window, Services card → **Set up…**. It lists everything it will install; nothing changes until you press **Apply**. It needs no root and downloads a few hundred MB (yt-dlp, deno, the PO token server).
+3. In the window, **Settings & tools** (top right; opens by itself on the first start) → **Set up…**. It lists everything it will install; nothing changes until you press **Apply**. It needs no root and downloads a few hundred MB (yt-dlp, deno, the PO token server).
 4. Optional: **YouTube cookies** (off by default; the note under the switch says what it reads). Only if YouTube keeps asking to sign in.
 5. Optional, for smoother video: Proton fixes card → **Guided fixes…** (NVIDIA hardware decoding, the launch options line for Steam).
 
@@ -34,15 +34,15 @@ The app checks GitHub for a new release once a day (also while it's closed, with
 
 ## If something breaks
 
-- The app: **Repair…** in the Services card fixes whatever differs from a working install (also after updating the app: run the new version and Repair).
+- The app: **Repair…** (in **Settings & tools**, top right) fixes whatever differs from a working install (also after updating the app: run the new version and Repair).
 - Logs: `journalctl --user -u vrvr-proxy -u vrvr-pot` and `~/.local/state/vrvr/app.log`.
 - A blank window: start it with `WEBKIT_DISABLE_DMABUF_RENDERER=1 vrvr`, or use `vrvr -browser` (the same page in your browser).
 
 ## Turn it off or remove it
 
 - Off for now: the Resolver switch on **VRChat's own** puts VRChat's `yt-dlp.exe` back.
-- Something wrong: Services card → **Report a problem…** builds a report with your personal data taken out, for a GitHub issue.
-- Remove: Services card → **Remove…** lists everything it will delete; press the button under the list twice. It puts VRChat's own `yt-dlp.exe` back first. Close the window afterwards. Without the window: `vrvr remove` lists, `vrvr remove -yes` removes.
+- Something wrong: **Settings & tools** (top right) → **Report a problem…** builds a report with your personal data taken out, for a GitHub issue.
+- Remove: **Settings & tools** (top right) → **Remove…** lists everything it will delete; press the button under the list twice. It puts VRChat's own `yt-dlp.exe` back first. Close the window afterwards. Without the window: `vrvr remove` lists, `vrvr remove -yes` removes.
 - Remove by hand: switch the Resolver to VRChat's own, then
   ```sh
   systemctl --user disable --now vrvr-proxy vrvr-pot vrvr-stub-watch.path vrvr-update.timer
