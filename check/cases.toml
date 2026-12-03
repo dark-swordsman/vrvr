@@ -1,0 +1,257 @@
+# VRChat video playback: known-good setup, failure signatures and in-game scenarios.
+# Read by scripts/vrvr-check.py. Add to this file whenever a new problem is
+# found or fixed: a [[signature]] for how it shows up in a log, a [[scenario]]
+# for how to reproduce it in game. Background for every entry:
+# README.md.
+
+[expect]
+# Steam compatibility tool for VRChat (config.vdf CompatToolMapping).
+proton = "proton-cachyos-slr"
+# Tokens that must appear in VRChat's launch options, and why.
+launch_require = [
+  { token = "PROTON_USE_PIPEWIRE=0", why = "proton-cachyos-slr's winepipewire audio driver inserts 46 ms silences every 10-15 s" },
+  { token = "SOUP_FORCE_HTTP1=1", why = "some CDNs (vr-m.net segments behind Cloudflare) answer 403 to GStreamer's HTTP/2 requests" },
+  { token = "GST_PLUGIN_FEATURE_RANK=avdec_vp9:257", why = "libvpx vp9dec hangs 1-3 s at a time on VP9 1440p; FFmpeg's decoder is the CPU fallback. 257, not MAX, so NVDEC (266) outranks it" },
+  { token = "GST_PLUGIN_PATH=~/.local/share/vrchat-gst-rtsp/gstreamer-1.0:~/.local/share/vrchat-nvdec/gstreamer-1.0", why = "RTSP plugins missing from proton-cachyos-slr, and NVDEC through the vrcnvdec wrapper (linux/proton/vrchat-nvdec); folders joined with ':'" },
+]
+# Tokens that must not appear, and why.
+launch_forbid = [
+  { token = "avdec_vp9:MAX", why = "outranks NVDEC; VP9 back on the CPU" },
+]
+# GStreamer plugins that must exist in the GST_PLUGIN_PATH folder.
+plugin_dir = "~/.local/share/vrchat-gst-rtsp/gstreamer-1.0"
+plugins = ["libgstrtsp.so", "libgstrtp.so", "libgstrtpmanager.so"]
+
+# ---------------------------------------------------------------------------
+# Log signatures: regex per log. Logs: vrchat (output_log),
+# proxy (journal of vrvr-proxy), stub (VRChat Tools/ytdl.log).
+# level: fail = something broke, warn = worth knowing, info = expected event.
+
+[[signature]]
+id = "avpro-loading-failed"
+log = "vrchat"
+level = "fail"
+pattern = "\\[AVProVideo\\] Error: Loading failed"
+meaning = "AVPro could not open the stream. Seen with the NVDEC plugin loaded, with H.264 not unlocked on Proton-RTSP, and for bad URLs."
+fix = "Check launch options (no vrchat-nvdec), Proton choice, then the URL in 'resolved to'."
+
+[[signature]]
+id = "player-error"
+log = "vrchat"
+level = "warn"
+pattern = "Video Error: PlayerError"
+meaning = "World player error; ProTV then falls back to the Unity player, which fails under Proton."
+fix = "Look at the AVPro line just before it."
+
+[[signature]]
+id = "resolver-failed"
+log = "proxy"
+level = "fail"
+pattern = "\\d:\\d\\d resolve \\(.*-> FAILED"
+meaning = "Our resolver found no working link (every yt-dlp attempt or link check failed)."
+fix = "Read the attempts in the line. Rate limit or bot check: cookie-less should still work; yt-dlp too old: Update now in the app; else the Resolver switch on VRChat's own."
+
+[[signature]]
+id = "sabr-started"
+log = "proxy"
+level = "info"
+pattern = "sabr \\S+: ready: "
+meaning = "A SABR restream session started (formats, fragment counts and duration in the line)."
+fix = ""
+
+[[signature]]
+id = "sabr-declined"
+log = "proxy"
+level = "info"
+pattern = "sabr \\d+p: low: "
+meaning = "The video has nothing above 1080p, so the resolver used HLS instead of SABR (costs ~3 s per lookup)."
+fix = ""
+
+[[signature]]
+id = "sabr-start-failed"
+log = "proxy"
+level = "warn"
+pattern = "sabr \\d+p: (extract|limit|stream|exit|no index|session)"
+meaning = "A SABR session could not start; the resolver fell back to HLS (1080p at most) or progressive MP4."
+fix = "Read the reason. extract: yt-dlp SABR build too old (Update now in the app) or PO token helper down (vrvr-pot)."
+
+[[signature]]
+id = "sabr-slow-segment"
+log = "proxy"
+level = "warn"
+pattern = "segment \\d+: waited ([5-9]|\\d\\d+)\\.\\d s for its media"
+meaning = "VRChat waited 5 s or more for a SABR segment (seek far away, slow network, or a worker restart)."
+fix = "Occasional after a seek is fine. Often: check bandwidth, or lower --sabr-max-height."
+
+[[signature]]
+id = "sabr-stalled"
+log = "proxy"
+level = "warn"
+pattern = "stalled: no fragment for"
+meaning = "The SABR fetch stopped delivering while VRChat waited; the proxy restarted the worker."
+fix = "Recovered on its own if no sabr-failed follows. Repeats: yt-dlp SABR build update, or YouTube changed something."
+
+[[signature]]
+id = "sabr-worker-restart"
+log = "proxy"
+level = "warn"
+pattern = "starting worker again \\((crashed|stalled|failed)"
+meaning = "A SABR worker crashed, stalled or failed and was replaced (one new YouTube lookup each)."
+fix = "Read the worker lines before it (journalctl --user -u vrvr-proxy | grep 'sabr .*worker')."
+
+[[signature]]
+id = "sabr-failed"
+log = "proxy"
+level = "fail"
+pattern = "restarts in \\d+ min already|formats changed after a worker restart|sabr \\S+: 503 after"
+meaning = "A SABR session gave up or VRChat got a 503 for a segment."
+fix = "VRChat's reload starts a new session. Repeats: quality HLS in the app (back to 1080p HLS), or the Resolver switch on VRChat's own."
+
+[[signature]]
+id = "resolver-cookies-skipped"
+log = "proxy"
+level = "warn"
+pattern = "cookies skipped|cookies: .*(rate-limited|not a bot)"
+meaning = "YouTube limited the account; our resolver skips cookies for an hour and resolves without them."
+fix = "Stop looping players; nothing else needed."
+
+[[signature]]
+id = "resolver-ok"
+log = "proxy"
+level = "info"
+pattern = "\\d:\\d\\d resolve \\(.*-> ok"
+meaning = "Our resolver answered (YouTube or other site)."
+fix = ""
+
+[[signature]]
+id = "stub-ours-unreachable"
+log = "stub"
+level = "fail"
+pattern = "resolver unreachable"
+meaning = "Our yt-dlp.exe stub could not reach the proxy on 127.0.0.1:9698 (vrvr-proxy down); it ran VRChat's own yt-dlp instead."
+fix = "systemctl --user status vrvr-proxy."
+
+[[signature]]
+id = "stub-error"
+log = "stub"
+level = "warn"
+pattern = "\\[Error\\]"
+meaning = "Our yt-dlp.exe stub got an error from the proxy."
+fix = "Match the time against the proxy log."
+
+# ---------------------------------------------------------------------------
+# In-game scenarios. Run the ones related to the problem, then record:
+#   scripts/vrvr-check.py record <id> pass|fail|partial "note"
+# Each record saves the current setup, so `report` shows which setups pass.
+
+[[scenario]]
+id = "yt-1080-ours"
+title = "YouTube 1080p through our resolver (HLS)"
+setup = "Resolver Ours, quality Auto, a video without anything above 1080p"
+steps = "Load a 10-30 min YouTube video in a ProTV world (AVPro/HQ). Watch 2 min, seek twice."
+expect = "Starts within ~15 s, 1080p60 H.264 HLS (itag 301), seeks recover; proxy journal 'resolve (youtube ...) ... -> ok'."
+
+[[scenario]]
+id = "yt-ours-no-cookies"
+title = "Our resolver while the account is rate-limited"
+setup = "Resolver Ours; happens on its own after a limit, with YouTube cookies From Firefox (cookie-less runs never hit this)"
+steps = "Load a YouTube video once."
+expect = "Plays (1080p HLS, or 360p MP4 when the cookie-less HLS link is dead); journal shows the cookie attempt failing or 'cookies skipped'."
+
+[[scenario]]
+id = "resolver-switch"
+title = "Switch between our resolver and VRChat's own"
+setup = "Any"
+steps = "Resolver switch on VRChat's own, load a video; on Ours, load a video; vrvr-check.py after each."
+expect = "Both load (VRChat's own at 360p); vrvr-check.py shows the matching stub each time."
+
+[[scenario]]
+id = "yt-long"
+title = "Long YouTube video (2 h+)"
+setup = "SABR on"
+steps = "Load a 2 h+ video, watch 3 min. Run `vrvr-check.py` meanwhile for the bandwidth check."
+expect = "No sabr-stalled or sabr-failed; VRChat download rate stays near the video bitrate (not 100 MB/s)."
+
+[[scenario]]
+id = "unity-player"
+title = "World on Unity video player"
+setup = "ProTV switched to Unity / world without AVPro"
+steps = "Load a YouTube video on the Unity player."
+expect = "Known broken under Proton (PlayerError). Record if that ever changes."
+
+[[scenario]]
+id = "third-party-hls"
+title = "Non-YouTube HLS (H.264 + AAC)"
+setup = "Any"
+steps = "Play a movie-world stream (e.g. vr-m.net) or another m3u8."
+expect = "Plays and seeks."
+
+[[scenario]]
+id = "rtsp"
+title = "RTSP stream"
+setup = "RTSP plugins in GST_PLUGIN_PATH"
+steps = "Play an rtsp:// or rtspt:// stream (live event world). Our resolver passes rtsp links through unchanged."
+expect = "Plays. Untested in VRChat as of 2026-11-27."
+
+[[scenario]]
+id = "live-stream"
+title = "Live stream (Twitch / YouTube live)"
+setup = "Any"
+steps = "Play a live stream 3 min."
+expect = "Plays without growing delay or stalls."
+
+[[scenario]]
+id = "vr-wivrn"
+title = "Video in VR through WiVRn"
+setup = "WiVRn session, proton-cachyos-slr"
+steps = "Run yt-1080-sabr in VR. Check frame time on the wrist overlay."
+expect = "Video plays; no VR frame drops beyond desktop baseline. Untested as of 2026-11-27."
+
+[[scenario]]
+id = "spout-plus-video"
+title = "Spout2PW capture while video plays"
+setup = "Spout2PW + OBS"
+steps = "Play a video while OBS captures VRChat's Spout output."
+expect = "Both work."
+
+[[scenario]]
+id = "sync-others"
+title = "Sync with another player in the instance"
+setup = "Friend or alt in the same world"
+steps = "Play a video as owner, then as non-owner. Seek."
+expect = "Both stay in sync (ProTV re-seeks every ~10 s if not)."
+
+[[scenario]]
+id = "yt-1440-ours"
+title = "YouTube 1440p VP9 through our SABR restream"
+setup = "Resolver Ours (vrvr-proxy with SABR on, the default); a video with 1440p or more"
+steps = "Load a 10-30 min video in a ProTV world (AVPro/HQ). Watch 2 min."
+expect = "Starts within ~10 s, 1440p, smooth, right duration on the scrub bar; journal 'sabr ...: ready: 308 vp9 2560x1440'."
+
+[[scenario]]
+id = "yt-ours-seek"
+title = "Seeking in a SABR restream"
+setup = "As yt-1440-ours"
+steps = "Seek forward far (past the next 2 min), back to the start, then forward a little. A second player (friend or second instance) joins and syncs."
+expect = "Each seek plays again within ~5 s; no 'Loading failed'; the joining player syncs. Journal: 'fill from', waits under 5 s."
+
+[[scenario]]
+id = "yt-2160-ours"
+title = "YouTube 2160p through our SABR restream"
+setup = "vrvr-proxy default since 2026-11-27 (--sabr-max-height 2160), NVDEC via vrcnvdec"
+steps = "Load a 4K60 video. Watch 2 min, seek once. Watch VRChat FPS."
+expect = "Smooth, VRChat CPU about as with 1440p; nvidia-smi dmon 'dec' above 0. Before NVDEC, Proton GStreamer decoded 2160p60 VP9 at ~1.2 cores."
+
+[[scenario]]
+id = "yt-ours-long"
+title = "Long video (2 h+) through our SABR restream"
+setup = "As yt-1440-ours"
+steps = "Load a 2 h+ video, play for 15+ min, pause 3 min, resume, seek to the last quarter."
+expect = "Keeps playing; resume within ~10 s (the worker restarts after 2 min idle); disk stays under ~1 GB (~/.cache/vrvr/sabr)."
+
+[[scenario]]
+id = "yt-ours-no-hls"
+title = "No HLS from YouTube: SABR 1080p H.264 instead of 360p MP4"
+setup = "vrvr-proxy started with --no-hls (test flag), VRChat asking for 1080 (or any video when HLS is really gone)"
+steps = "Load a YouTube video in a ProTV world."
+expect = "1080p H.264 (+ Opus) from /sabr/<id>-1080/, not 360p; journal 'HLS skipped (--no-hls); sabr 1080p: ok'."

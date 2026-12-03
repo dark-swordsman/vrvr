@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=VR Video Resolver
+GenericName=VRChat video resolver control panel
+Comment=Dashboard and controls for the vrvr services; closing it leaves them running
+Exec=vrvr
+Icon=vrvr
+Terminal=false
+Categories=Game;
+Keywords=vrchat;video;youtube;sabr;dashboard;proxy;
+StartupWMClass=vrvr

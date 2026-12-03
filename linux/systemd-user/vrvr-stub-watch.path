@@ -1,0 +1,10 @@
+[Unit]
+Description=Watch VRChat's yt-dlp.exe; put our resolver stub back when VRChat restores its own
+
+# No path here: `vrvr setup` finds VRChat's folder through Steam's
+# libraryfolders.vdf and writes PathChanged= into vrvr-stub-watch.path.d/vrchat.conf.
+[Path]
+Unit=vrvr-stub-watch.service
+
+[Install]
+WantedBy=default.target

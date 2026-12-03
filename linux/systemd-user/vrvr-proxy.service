@@ -1,0 +1,14 @@
+[Unit]
+Description=VRChat video resolver proxy (vrvr-proxy): resolves YouTube for our yt-dlp.exe stub, SABR restream
+# Installed by `vrvr setup` (the app's Set up / Repair), which also writes the
+# programs and dependencies under ~/.local/share/vrvr.
+
+[Service]
+# It also listens on [::1]:9698 because localhost.youtube.com resolves to ::1 first:
+# SABR restream links (/sabr/...) point at the proxy itself.
+ExecStart=python3 -I %h/.local/share/vrvr/app/vrvr-proxy.py --listen 127.0.0.1:9698 --listen [::1]:9698 --deps %h/.local/share/vrvr/data/deps --ytdlp %h/.local/share/vrvr/data/deps/yt-dlp.pyz --sabr-worker %h/.local/share/vrvr/app/vrvr-sabr-worker.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target

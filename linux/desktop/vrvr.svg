@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- VRChat Video Resolver app icon: a play button over a signal wave -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b7de9"/>
+      <stop offset="1" stop-color="#1a4fa8"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="224" height="224" rx="48" fill="url(#bg)"/>
+  <path d="M100 70 L188 124 L100 178 Z" fill="#ffffff" stroke="#ffffff" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M44 206 q20 -16 40 0 t40 0 t40 0 t40 0" fill="none" stroke="#9fd0ff" stroke-width="10" stroke-linecap="round"/>
+</svg>

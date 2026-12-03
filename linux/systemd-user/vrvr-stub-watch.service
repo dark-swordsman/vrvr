@@ -1,0 +1,7 @@
+[Unit]
+Description=Put our resolver stub back in VRChat's Tools folder (when the wanted resolver is ours)
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/vrvr reapply-stub

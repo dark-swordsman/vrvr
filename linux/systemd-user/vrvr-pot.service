@@ -1,0 +1,14 @@
+[Unit]
+Description=YouTube PO token helper (bgutil) for vrvr-proxy's resolver
+# Installed by `vrvr setup`; the server is built from bgutil-ytdlp-pot-provider's
+# release source with deno (data/deps/bgutil/server).
+
+[Service]
+WorkingDirectory=%h/.local/share/vrvr/data/deps/bgutil/server
+Environment=DENO_DIR=%h/.local/share/vrvr/data/deps/deno-cache NO_COLOR=1 DENO_NO_UPDATE_CHECK=1
+ExecStart=%h/.local/share/vrvr/data/deps/deno run -A --sloppy-imports src/main.ts -p 4416 -H 127.0.0.1
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

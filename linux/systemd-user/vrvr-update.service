@@ -1,0 +1,7 @@
+[Unit]
+Description=Update vrvr-proxy's dependencies (yt-dlp nightly, SABR build, PO token server)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/vrvr update-deps
