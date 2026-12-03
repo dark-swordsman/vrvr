@@ -1,6 +1,6 @@
 # The dashboard
 
-The page the desktop app shows (package `dash`): live VRChat video playback stats, three switches (YouTube quality, force resolution and resolver), the Services card, alerts and logs. On Linux it's the app's window over the systemd units (start menu "VR Video Resolver", or `vrvr -browser` for http://127.0.0.1:9721); on Windows the app's window. See the main README, "Linux app".
+The page the desktop app shows (package `dash`): live VRChat video playback stats, four switches (YouTube quality, force resolution, resolver, cookies), the Services card, alerts and logs. On Linux it's the app's window over the systemd units (start menu "VR Video Resolver", or `vrvr -browser` for http://127.0.0.1:9721); on Windows the app's window. How it fits together: [docs/dev/architecture.md](../docs/dev/architecture.md).
 
 Switches (top of the page; `controls.go`), from the next video load:
 

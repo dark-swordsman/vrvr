@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instructions for coding agents working in this repo. The README has the user-facing overview and the layout.
+Instructions for coding agents working in this repo. The README is for users; [CONTRIBUTING.md](CONTRIBUTING.md) covers building and testing, [docs/dev/architecture.md](docs/dev/architecture.md) how it works and the layout.
 
 This repo is the source of truth. (Until December 2026 work happened in a private repo and was exported here for each release; that is over.) It uses SHA-256 git objects.
 
