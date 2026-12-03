@@ -6,9 +6,11 @@
   <a href="https://www.patreon.com/cw/darksw"><img src="https://img.shields.io/badge/Patreon-Support-F96854?logo=patreon&logoColor=white" alt="Patreon"></a>
 </p>
 
-> ⚠️ **WARNING:** This is AI slop. Use at your own risk.
+> [!WARNING]
+> This is AI slop. Use at your own risk.
 
-> **Alpha.** An early test build, shared for testing: expect things to break, and expect it to change. It has been in daily use on one Linux PC; the Windows app has only run under Wine so far, never on real Windows or in game there. If something goes wrong: the app's **Report a problem…** button, or an issue on this repo. VRChat's own `yt-dlp.exe` goes back when you turn it off (Linux: Resolver → VRChat's own, or Remove…; Windows: close the app).
+> [!NOTE]
+> **Alpha.** An early test build, shared for testing: expect things to break, and expect it to change. It has been in daily use on Linux. The Windows app has been tested in a Windows 10 VM and is used by a few testers, but in-game playback on Windows is still only lightly tested. If something goes wrong: the app's **Report a problem…** button, or an issue on this repo. VRChat's own `yt-dlp.exe` goes back when you turn it off (Linux: Resolver → VRChat's own, or Remove…; Windows: close the app).
 
 YouTube (and other) video links for VRChat's video players, resolved and served locally. It replaces VRChat's `Tools/yt-dlp.exe` with a small stub that asks a local proxy for the link. The proxy:
 
@@ -17,7 +19,7 @@ YouTube (and other) video links for VRChat's video players, resolved and served 
 - **relays YouTube's own HLS** (up to 1080p) with 90 s of read-ahead and duplicate requests for slow segments;
 - ships a **dashboard** (`dash/`) with quality switches, now-playing info, alerts and playback events.
 
-**Status:** works on Linux (VRChat under Proton), where it has been in daily use since November 2026; the desktop app sets it up and shows it ([Linux setup](#linux-setup), [Linux app](#linux-app)). A **Windows desktop app** (one exe that installs and runs everything) works under Wine and has not yet been tried on real Windows: see [Windows app](#windows-app-preview).
+**Status:** works on Linux (VRChat under Proton), where it has been in daily use since November 2026; the desktop app sets it up and shows it ([Linux setup](#linux-setup), [Linux app](#linux-app)). A **Windows desktop app** (one exe that installs and runs everything) has been tested under Wine and in a Windows 10 VM and is used by testers on Windows: see [Windows app](#windows-app-preview).
 
 <img width="1080" height="1305" alt="image" src="https://github.com/user-attachments/assets/a869d782-d9a6-418d-91e1-478aec717035" />
 
