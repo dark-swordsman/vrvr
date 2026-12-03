@@ -7,7 +7,9 @@
 </p>
 
 > [!WARNING]
-> This is AI slop. Use at your own risk.
+> **Vibecoded:** this is AI slop. Use at your own risk.
+>
+> **Cookies:** the YouTube cookies setting signs lookups in with your YouTube account. YouTube may limit or ban an account it takes for a bot, so only use an account you don't mind losing.
 
 > [!NOTE]
 > **Alpha.** An early test build, shared for testing: expect things to break, and expect it to change. It has been in daily use on Linux. The Windows app has been tested in a Windows 10 VM and is used by a few testers, but in-game playback on Windows is still only lightly tested. If something goes wrong: the app's **Report a problem…** button, or an issue on this repo. VRChat's own `yt-dlp.exe` goes back when you turn it off (Linux: Resolver → VRChat's own, or Remove…; Windows: close the app).
