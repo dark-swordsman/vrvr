@@ -700,6 +700,8 @@ func updateDeps() int {
 // The guided Proton fixes (dash/proton_fix_linux.go); one at a time.
 var protonMu sync.Mutex
 
+func init() { dash.VrcnvdecSrc = resolver.Vrcnvdec }
+
 func protonFixes() (any, error) { return dash.ProtonFixes(os.Getenv("HOME")), nil }
 func applyProtonFix(id string) (string, error) {
 	if !protonMu.TryLock() {

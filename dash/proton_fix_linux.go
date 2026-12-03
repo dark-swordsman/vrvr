@@ -7,6 +7,8 @@ package dash
 //   - proton: which Proton VRChat runs on (guidance only: Steam's own setting)
 //   - nvdec:  builds vrcnvdec.c with the host's compiler and copies the host's nvcodec
 //             (linux/proton/vrchat-nvdec/install.sh)
+//   - glconvert: optional switch for vrcnvdec's OpenGL colour conversion: the file gl-convert in
+//             the install folder (the plugin reads it when VRChat starts; no launch option)
 //   - rtsp:   copies the rtsp/rtp/rtpmanager plugins from an installed Proton-RTSP
 //             (linux/proton/vrchat-gst-rtsp/install.sh)
 //   - launch: the launch options line with both plugin folders, merged into the current one, to
@@ -15,6 +17,8 @@ package dash
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"os"
 	"os/exec"
@@ -149,6 +153,69 @@ func rtspDir(home string) string {
 
 func nvdecInstalled(home string) bool {
 	return len(filesPresent(nvdecDir(home), "gstreamer-1.0/libgstvrcnvdec.so", "lib/libgstnvcodec.so")) == 0
+}
+
+// VrcnvdecSrc is the plugin source this app builds (set by the app at start). Its hash, written
+// next to the plugin when the app builds it, tells an installed plugin from an older one.
+var VrcnvdecSrc []byte
+
+func vrcnvdecHash() string {
+	h := sha256.Sum256(VrcnvdecSrc)
+	return hex.EncodeToString(h[:])
+}
+
+func nvdecHashFile(home string) string { return filepath.Join(nvdecDir(home), "vrcnvdec.sha256") }
+
+// nvdecCurrent: the installed plugin was built by the app from the source it carries now. One
+// built by an older app (or by install.sh) reads as outdated.
+func nvdecCurrent(home string) bool {
+	if len(VrcnvdecSrc) == 0 {
+		return true
+	}
+	b, _ := os.ReadFile(nvdecHashFile(home))
+	return strings.TrimSpace(string(b)) == vrcnvdecHash()
+}
+
+// glConvertFile: its presence turns on vrcnvdec's OpenGL colour conversion (read by the plugin
+// when VRChat starts).
+func glConvertFile(home string) string { return filepath.Join(nvdecDir(home), "gl-convert") }
+
+// nvdecLogFor: the lines vrcnvdec logged for one process (~/.cache/vrcnvdec.log, "… pid N …").
+func nvdecLogFor(home string, pid int) []string {
+	b, _ := os.ReadFile(filepath.Join(home, ".cache/vrcnvdec.log"))
+	var out []string
+	tag := " pid " + strconv.Itoa(pid) + " "
+	for _, l := range strings.Split(string(b), "\n") {
+		if strings.Contains(l, tag) {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+// glConvertState: "off"; "on" (VRChat not running, or no line for it yet); "active" (the
+// running VRChat loaded it); "in use" (it converted video); "stale" (on, but the running VRChat
+// started without it); "unavailable" (on, but Proton's GL elements are missing).
+func glConvertState(home string) string {
+	if !fileExists(glConvertFile(home)) {
+		return "off"
+	}
+	pid := VRChatPID()
+	if pid <= 0 {
+		return "on"
+	}
+	lines := strings.Join(nvdecLogFor(home, pid), "\n")
+	switch {
+	case strings.Contains(lines, "GL colour conversion unavailable"):
+		return "unavailable"
+	case strings.Contains(lines, "GL colour conversion in use"):
+		return "in use"
+	case strings.Contains(lines, "GL colour conversion on"):
+		return "active"
+	case strings.Contains(lines, ": started"):
+		return "stale" // the plugin ran in this VRChat without logging the switch
+	}
+	return "on"
 }
 func rtspInstalled(home string) bool {
 	return len(filesPresent(rtspDir(home), "libgstrtsp.so", "libgstrtp.so", "libgstrtpmanager.so")) == 0
@@ -297,6 +364,9 @@ func ProtonFixes(home string) []ProtonFix {
 		if h := buildPkgs[d]; h != "" && !strings.Contains(strings.Join(miss, " "), "NVIDIA") {
 			lines = append(lines, "Install the missing parts, probably: "+h)
 		}
+	case nvdecInstalled(home) && !nvdecCurrent(home):
+		nf.State, nf.Action = "todo", "Update"
+		lines = append([]string{"installed in " + nvdecDir(home) + ", but older than this app's version: Update rebuilds it (safe while VRChat runs; restart VRChat afterwards)"}, lines...)
 	case nvdecInstalled(home):
 		nf.State, nf.Action = "ok", "Rebuild"
 		lines = append([]string{"installed in " + nvdecDir(home) + " (rebuild after a host GStreamer or Proton update)"}, lines...)
@@ -306,6 +376,33 @@ func ProtonFixes(home string) []ProtonFix {
 	}
 	nf.Detail = strings.Join(lines, "\n")
 	out = append(out, nf)
+
+	// GPU colour conversion (optional switch)
+	gf := ProtonFix{ID: "glconvert", Title: "GPU colour conversion (optional)"}
+	const glWhat = "Proton turns every video frame from the decoder's format into the one VRChat draws (NV12 to BGRA) on the CPU: about 1.8 CPU cores at 4K60. With this on, the NVDEC plugin does it with OpenGL on the GPU instead (about 1 core less at 4K60). NVIDIA with the NVDEC plugin only; new, so off by default."
+	switch st := glConvertState(home); {
+	case !nvdecInstalled(home):
+		gf.State, gf.Detail = "blocked", "Needs the NVDEC plugin above. "+glWhat
+	case !nvdecCurrent(home) && st == "off":
+		gf.State, gf.Detail = "blocked", "Update the NVDEC plugin above first (older versions don't have it). "+glWhat
+	case !nvdecCurrent(home):
+		gf.State, gf.Action, gf.Detail = "todo", "Turn off", "On, but the installed NVDEC plugin is older and ignores it: Update it above, then restart VRChat."
+	case st == "off":
+		gf.State, gf.Action, gf.Detail = "optional", "Turn on", glWhat+" Applies from VRChat's next start; Turn off undoes it."
+	default:
+		gf.State, gf.Action = "ok", "Turn off"
+		gf.Detail = map[string]string{
+			"on":          "On. Applies from VRChat's next start.",
+			"active":      "On, and the running VRChat has it (it shows once a video plays).",
+			"in use":      "On, and converting video in the running VRChat.",
+			"stale":       "On, but the running VRChat started before: restart VRChat.",
+			"unavailable": "On, but Proton's OpenGL plugin is missing in the running VRChat, so it converts on the CPU as before. Turn it off, or report a problem.",
+		}[st] + " Turn off goes back to the CPU from VRChat's next start."
+		if st == "unavailable" || st == "stale" {
+			gf.State = "todo"
+		}
+	}
+	out = append(out, gf)
 
 	// RTSP
 	rf := ProtonFix{ID: "rtsp", Title: "RTSP streams (optional)"}
@@ -389,7 +486,7 @@ func copyRename(src, dst string) error {
 	return writeRename(dst, b, 0o755)
 }
 
-// ApplyProtonFix makes one fix (nvdec | rtsp | h264); vrcnvdec is the plugin's C source.
+// ApplyProtonFix makes one fix (nvdec | glconvert | rtsp | h264); vrcnvdec is the plugin's C source.
 func ApplyProtonFix(home, id string, vrcnvdec []byte) (string, error) {
 	for _, f := range ProtonFixes(home) {
 		if f.ID != id {
@@ -424,7 +521,21 @@ func ApplyProtonFix(home, id string, vrcnvdec []byte) (string, error) {
 			if err := copyRename(so, filepath.Join(base, "gstreamer-1.0/libgstvrcnvdec.so")); err != nil {
 				return "", err
 			}
-			return "Built vrcnvdec into " + base + "; next: the launch options, then restart VRChat.", nil
+			if err := writeRename(nvdecHashFile(home), []byte(vrcnvdecHash()+"\n"), 0o644); err != nil {
+				return "", err
+			}
+			return "Built vrcnvdec into " + base + "; restart VRChat to use it (and paste the launch options line below if it's still to do).", nil
+		case "glconvert":
+			if fileExists(glConvertFile(home)) {
+				if err := os.Remove(glConvertFile(home)); err != nil {
+					return "", err
+				}
+				return "GPU colour conversion off; restart VRChat to apply.", nil
+			}
+			if err := os.WriteFile(glConvertFile(home), nil, 0o644); err != nil {
+				return "", err
+			}
+			return "GPU colour conversion on; restart VRChat to apply.", nil
 		case "rtsp":
 			src := rtspSource(home)
 			for _, p := range []string{"libgstrtsp.so", "libgstrtp.so", "libgstrtpmanager.so"} {

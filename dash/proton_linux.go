@@ -126,8 +126,22 @@ func readProtonChecks(home string) []ProtonCheck {
 	// plugins
 	if m := filesPresent(nvdecDir, "gstreamer-1.0/libgstvrcnvdec.so", "lib/libgstnvcodec.so"); len(m) > 0 {
 		add("NVDEC plugin (vrcnvdec)", "bad", "missing: "+strings.Join(m, ", "), fixHint)
+	} else if !nvdecCurrent(home) {
+		add("NVDEC plugin (vrcnvdec)", "warn", "installed in "+nvdecDir+", but older than this app's version", "Guided fixes… below → Update, then restart VRChat")
 	} else {
 		add("NVDEC plugin (vrcnvdec)", "ok", "installed in "+nvdecDir, "")
+	}
+	switch st := glConvertState(home); st {
+	case "off":
+		add("GPU colour conversion", "unknown", "off (optional: about 1 CPU core less at 4K60)", fixHint)
+	case "in use":
+		add("GPU colour conversion", "ok", "on, converting video in the running VRChat", "")
+	case "active", "on":
+		add("GPU colour conversion", "ok", "on", "")
+	case "stale":
+		add("GPU colour conversion", "warn", "on, but the running VRChat started without it", "Restart VRChat")
+	case "unavailable":
+		add("GPU colour conversion", "warn", "on, but Proton's OpenGL plugin is missing: converting on the CPU", "Turn it off in Guided fixes…, or report a problem")
 	}
 	rtspOK := rtspInstalled(home)
 	if !rtspOK {

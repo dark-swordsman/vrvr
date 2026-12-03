@@ -32,10 +32,11 @@ Everything goes into your home folder:
 Optional; without them videos play, decoded on the CPU. **Guided fixes…** walks through them in order, each with what it needs:
 
 1. **Proton version:** `proton-cachyos-slr` for VRChat (needed for the decoder below).
-2. **NVDEC decoding:** builds `vrcnvdec` so Proton decodes video on an NVIDIA GPU. It names the packages it needs.
-3. **RTSP plugins:** rarely needed (RTSP streams in some worlds).
-4. **Launch options:** a line to paste into VRChat's launch options in Steam (Steam rewrites its config while it runs, so the app doesn't write it).
-5. **H.264 unlock:** opens `steam://unlockh264/` so Proton games can decode H.264.
+2. **NVDEC decoding:** builds `vrcnvdec` so Proton decodes video on an NVIDIA GPU. It names the packages it needs. After an app update it may say **Update**: the app carries a newer plugin; updating is safe while VRChat runs, then restart VRChat.
+3. **GPU colour conversion (optional):** Proton turns each video frame into the format VRChat draws on the CPU, about 1.8 CPU cores at 4K60. **Turn on** makes the NVDEC plugin do it with OpenGL on the GPU instead (about 1 core less at 4K60). Applies from VRChat's next start; **Turn off** undoes it. No launch option needed. New, so off by default.
+4. **RTSP plugins:** rarely needed (RTSP streams in some worlds).
+5. **Launch options:** a line to paste into VRChat's launch options in Steam (Steam rewrites its config while it runs, so the app doesn't write it).
+6. **H.264 unlock:** opens `steam://unlockh264/` so Proton games can decode H.264.
 
 ## Updating
 

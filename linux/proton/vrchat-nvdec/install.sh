@@ -13,7 +13,7 @@ rm -f "$BASE/gstreamer-1.0/libgstnvcodec.so"   # old layout: bare nvcodec on the
 # Write new files next to the old ones and rename them into place: overwriting a .so that a
 # running VRChat has mapped can crash it; a rename leaves the old file intact for that process.
 NVCODEC=$(ls /usr/lib/gstreamer-1.0/libgstnvcodec.so /usr/lib/x86_64-linux-gnu/gstreamer-1.0/libgstnvcodec.so \
-    /usr/lib64/gstreamer-1.0/libgstnvcodec.so 2>/dev/null | head -1)
+    /usr/lib64/gstreamer-1.0/libgstnvcodec.so 2>/dev/null | head -1 || true)
 [ -n "$NVCODEC" ] || { echo "the host's GStreamer nvcodec plugin (gst-plugins-bad) is not installed" >&2; exit 1; }
 cp "$NVCODEC" "$BASE/lib/.libgstnvcodec.so.new"
 mv -f "$BASE/lib/.libgstnvcodec.so.new" "$BASE/lib/libgstnvcodec.so"

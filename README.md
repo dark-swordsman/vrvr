@@ -44,7 +44,7 @@ The switches apply from the next video that loads. The **?** beside each one exp
 - **Resolver:** ours, or VRChat's own (turns everything off without uninstalling).
 - **YouTube cookies:** off by default. "From Firefox" signs lookups in with your Firefox account, which helps when YouTube keeps asking to sign in, but YouTube may limit or flag that account.
 
-On Linux, the optional **Proton fixes** (Guided fixes… in the app) add NVIDIA hardware decoding and check VRChat's launch options.
+On Linux, the optional **Proton fixes** (Guided fixes… in the app) add NVIDIA hardware decoding and check VRChat's launch options. With NVIDIA, an optional **GPU colour conversion** saves about one more CPU core at 4K60.
 
 ## Updating
 

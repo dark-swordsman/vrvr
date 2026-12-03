@@ -36,6 +36,10 @@ Start with **Alerts** at the top of the dashboard; the logs, playback events and
 <!-- only linux -->
 **Video decodes on the CPU** (Decoding says CPU). Proton fixes → Guided fixes…: NVDEC needs `proton-cachyos-slr`, the built `vrcnvdec` and the launch options line, then a VRChat restart.
 
+**"GPU colour conversion isn't working".** It's on, but Proton's OpenGL plugin is missing in the running VRChat, so video is converted on the CPU as before. Nothing breaks; turn it off in Guided fixes… and use **Report a problem…** so it can be looked at.
+
+**"VRChat can't convert video (vrcnvdec)".** The NVDEC plugin found no GStreamer `videoconvert` in Proton, so videos may show no picture. Update or Rebuild the NVDEC plugin (Guided fixes…), restart VRChat, and report it if it stays.
+
 **H.264 videos fail with "codec not supported".** Run the H.264 unlock (Guided fixes…, or `steam steam://unlockh264/`), then restart VRChat.
 
 **The window is blank or white.** Start it with `WEBKIT_DISABLE_DMABUF_RENDERER=1 vrvr`, or use `vrvr -browser` (the same page in your browser).

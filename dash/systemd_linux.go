@@ -69,6 +69,14 @@ func (s Systemd) StateAlerts() []Alert {
 				"If VRChat restores its own yt-dlp.exe, nothing puts our stub back. Repair in the Services card, or systemctl --user enable --now vrvr-stub-watch.path")
 		}
 	}
+	if glConvertState(s.Home) == "unavailable" {
+		add("warn", "GPU colour conversion isn't working", "GPU colour conversion is on, but Proton's OpenGL plugin is missing in the running VRChat; video is converted on the CPU as before",
+			"Nothing breaks. Turn it off (Settings & tools → Proton fixes → Guided fixes…), and use Report a problem so it can be looked at.")
+	}
+	if pid := VRChatPID(); pid > 0 && strings.Contains(strings.Join(nvdecLogFor(s.Home, pid), "\n"), "videoconvert not found") {
+		add("error", "VRChat can't convert video (vrcnvdec)", "the NVDEC plugin found no GStreamer videoconvert in Proton",
+			"Videos may show no picture. Update or Rebuild the NVDEC plugin (Guided fixes…), restart VRChat, and use Report a problem if it stays.")
+	}
 	if st["vrvr-update.service"] == "failed" {
 		add("warn", "Daily dependency update failed", "vrvr-update.service: failed",
 			"journalctl --user -u vrvr-update; the installed versions keep working. Update now in the Services card tries again.")
@@ -86,6 +94,7 @@ func (s Systemd) Settings() map[string]string {
 		}
 	}
 	out["resolver mode"] = s.Mode()
+	out["GPU colour conversion"] = glConvertState(s.Home)
 	return out
 }
 
