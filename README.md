@@ -21,7 +21,7 @@ YouTube (and other) video links for VRChat's video players, resolved and served 
 
 **Status:** works on Linux (VRChat under Proton), where it has been in daily use since November 2026; the desktop app sets it up and shows it ([Linux setup](#linux-setup), [Linux app](#linux-app)). A **Windows desktop app** (one exe that installs and runs everything) has been tested under Wine and in a Windows 10 VM and is used by testers on Windows: see [Windows app](#windows-app-preview).
 
-<img width="1080" height="1305" alt="image" src="https://github.com/user-attachments/assets/a869d782-d9a6-418d-91e1-478aec717035" />
+<img width="1158" height="1204" alt="image" src="https://github.com/user-attachments/assets/713dcf73-2853-40bb-823e-784632bae093" />
 
 ## Layout
 
