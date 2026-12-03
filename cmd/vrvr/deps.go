@@ -579,14 +579,14 @@ func (d *deps) updateBgutil(ctx context.Context) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	server := filepath.Join(stage, "server")
-	d.progress("Installing the PO token server's packages (deno install)…")
-	if err := d.denoInstall(ctx, server); err != nil {
+	if err := patchBgutil(d.Python(), filepath.Join(stage, "server", "src", "session_manager.ts")); err != nil {
 		return false, err
 	}
-	if err := patchBgutil(d.Python(), filepath.Join(server, "src", "session_manager.ts")); err != nil {
-		return false, err
-	}
+	// deno install runs only in the final folder, with the token server stopped: on Windows
+	// deno links node_modules with junctions, which hold absolute paths, so installing in
+	// bgutil.new and renaming it afterwards leaves every link pointing at the deleted folder
+	// ("Could not resolve express", "Cannot find module …bgutil.new…"). A failed install puts
+	// the previous folder back.
 	dst := d.path("bgutil")
 	err = d.swapBgutil(func() error {
 		os.RemoveAll(dst + ".old")
@@ -599,9 +599,7 @@ func (d *deps) updateBgutil(ctx context.Context) (bool, error) {
 			os.Rename(dst+".old", dst)
 			return err
 		}
-		// Again in the final folder: on Windows deno links node_modules with junctions, which
-		// hold absolute paths, so the ones made in bgutil.new point nowhere after the rename
-		// ("Could not resolve express"). The packages are in DENO_DIR by now, so this is quick.
+		d.progress("Installing the PO token server's packages (deno install)…")
 		if err := d.denoInstall(ctx, filepath.Join(dst, "server")); err != nil {
 			os.RemoveAll(dst)
 			os.Rename(dst+".old", dst)
