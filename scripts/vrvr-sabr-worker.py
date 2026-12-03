@@ -42,6 +42,16 @@ ACCOUNT_LIMIT = ("rate-limited by YouTube", "confirm you", "Sign in to confirm")
 out_lock = threading.Lock()
 
 
+def retry_sleep(n=0, **_):
+    """Pause before SABR stream retry n+1 (n=0 is the first retry): the first right away, then
+    5, 10, 20 s, then 30 s each, so a stream YouTube keeps refusing (rejected tokens) isn't
+    hammered once a second. Tells the proxy, so it doesn't count the wait as a stall."""
+    delay = 0 if n <= 0 else min(5 * 2 ** (n - 1), 30)
+    if delay:
+        emit("backoff", secs=delay)
+    return delay
+
+
 def emit(ev, **kw):
     with out_lock:
         sys.stdout.write(json.dumps(dict(ev=ev, **kw)) + "\n")
@@ -370,7 +380,8 @@ class Worker:
                     po_token=po_token, client_info=g["client_info"], video_id=g["video_id"],
                     video_selection=VideoSelector(display_name=vf["display_name"], format_ids=[vf["format_id"]]),
                     audio_selection=AudioSelector(display_name=af["display_name"], format_ids=[af["format_id"]]),
-                    start_time_ms=start // 1000, pot_callback=pot, reload_callback=reload_cb)
+                    start_time_ms=start // 1000, pot_callback=pot, reload_callback=reload_cb,
+                    retry_sleep_func=retry_sleep)
                 stream.processor.sabr_context_updates.update(contexts)
                 stream.processor.sabr_contexts_to_send |= contexts_to_send
                 bufs = {}

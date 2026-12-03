@@ -48,22 +48,53 @@ METHOD = f"""    // {MARK}: YouTube's homepage headers outgrew Node's 16 KB pars
 """
 
 
+# Patch 2: at most one fresh token challenge a minute. yt-dlp asks for a fresh token
+# (bypass_cache) on every retry after YouTube rejects one, and each fresh token is a full round
+# with YouTube (homepage, BotGuard script, GenerateIT): once a second while a stream retries,
+# which looks like a bot to YouTube. Within a minute of the last fresh one, the cached token is
+# returned instead (a new one wouldn't fare better that soon).
+MARK2 = "PATCH(vrvr throttle 2026-12-03)"
+THROTTLE_ANCHOR = "    ): Promise<YoutubeSessionData> {\n        this.cleanupCaches();\n"  # src/*.ts only
+THROTTLE = THROTTLE_ANCHOR + f"""        // {MARK2}: at most one fresh challenge a minute (scripts/vrvr-bgutil-patch.py)
+        if (bypassCache) {{
+            const self = this as any;
+            const since = Date.now() - (self.vrvrLastFresh ?? 0);
+            if (since < 60000) {{
+                this.logger.warn(`Fresh token asked again ${{Math.round(since / 1000)}} s after the last; reusing the cached one (at most one fresh challenge a minute)`);
+                bypassCache = false;
+            }} else {{
+                self.vrvrLastFresh = Date.now();
+            }}
+        }}
+"""
+
+
 def main():
     path = sys.argv[1] if len(sys.argv) > 1 else DEFAULT
     src = open(path, encoding="utf-8").read()
+    orig = src
     if MARK in src:
-        print(f"bgutil patch: already applied ({path})")
-        return 0
-    anchor = next((a for a in METHOD_ANCHORS if src.count(a) == 1), None)
-    if src.count(CALL_OLD) != 1 or not anchor:
-        print(f"bgutil patch: code not found, bgutil changed; check {path} by hand", file=sys.stderr)
-        return 1
-    if not os.path.exists(path + ".orig"):
-        open(path + ".orig", "w", encoding="utf-8").write(src)
-    method = METHOD.replace("{ANY}", ": any" if path.endswith(".ts") else "")
-    src = src.replace(CALL_OLD, CALL_NEW).replace(anchor, method + anchor)
-    open(path, "w", encoding="utf-8").write(src)
-    print(f"bgutil patch: applied ({path}); restart vrvr-pot")
+        print(f"bgutil patch: homepage fetch already applied ({path})")
+    else:
+        anchor = next((a for a in METHOD_ANCHORS if src.count(a) == 1), None)
+        if src.count(CALL_OLD) != 1 or not anchor:
+            print(f"bgutil patch: code not found, bgutil changed; check {path} by hand", file=sys.stderr)
+            return 1
+        method = METHOD.replace("{ANY}", ": any" if path.endswith(".ts") else "")
+        src = src.replace(CALL_OLD, CALL_NEW).replace(anchor, method + anchor)
+    if path.endswith(".ts"):
+        if MARK2 in src:
+            print(f"bgutil patch: throttle already applied ({path})")
+        elif src.count(THROTTLE_ANCHOR) != 1:
+            print(f"bgutil patch: generatePoToken not found, bgutil changed; check {path} by hand", file=sys.stderr)
+            return 1
+        else:
+            src = src.replace(THROTTLE_ANCHOR, THROTTLE)
+    if src != orig:
+        if not os.path.exists(path + ".orig"):
+            open(path + ".orig", "w", encoding="utf-8").write(orig)
+        open(path, "w", encoding="utf-8").write(src)
+        print(f"bgutil patch: applied ({path}); restart vrvr-pot")
     return 0
 
 

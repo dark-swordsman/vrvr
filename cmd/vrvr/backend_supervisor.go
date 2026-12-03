@@ -234,6 +234,9 @@ func (a *supervisor) proxyCmd() (*exec.Cmd, error) {
 	}
 	cmd := exec.Command(a.deps.Python(), args...)
 	cmd.Env = append(os.Environ(), "VRVR_HOME="+a.base)
+	if exists(a.deps.CACerts()) { // Windows: roots the system store may not have yet (deps.go)
+		cmd.Env = append(cmd.Env, "SSL_CERT_FILE="+a.deps.CACerts())
+	}
 	return cmd, nil
 }
 

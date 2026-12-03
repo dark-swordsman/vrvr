@@ -404,6 +404,7 @@ class SabrSession:
         self.info = None           # the worker's "ready" event
         self.have = {"v": set(), "a": set()}
         self.paused = False        # worker reached its read-ahead or the end
+        self.backoff_until = 0     # monotonic time until which the worker is backing off (no stall)
         self.last_frag = time.monotonic()
         self.last_access = time.monotonic()
         self.created = time.time()
@@ -488,6 +489,9 @@ class SabrSession:
                         self.log("fill from %.1f s", ev["from_us"] / 1e6)
                 elif kind in ("paused", "end"):
                     self.paused = True
+                elif kind == "backoff":  # the worker waits before a retry on purpose: not a stall
+                    self.backoff_until = time.monotonic() + ev.get("secs", 0) + self.mgr.stall
+                    self.log("worker waits %s s before retrying", ev.get("secs"))
                 elif kind == "error":
                     self.log("worker error (%s): %s", ev.get("kind"), ev.get("msg"))
                     self.worker_error = ev
@@ -626,7 +630,7 @@ class SabrSession:
                 now = time.monotonic()
                 if now >= deadline:
                     raise SabrError("segment %d not fetched after %.0f s" % (i, now - t0))
-                if not self.paused and now - self.last_frag > self.mgr.stall:
+                if not self.paused and now >= self.backoff_until and now - self.last_frag > self.mgr.stall:
                     self.stats["stalls"] += 1
                     self.log("stalled: no fragment for %.0f s while segment %d waits", now - self.last_frag, i)
                     if not self.restart_worker("stalled"):

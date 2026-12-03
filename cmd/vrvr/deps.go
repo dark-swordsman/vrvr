@@ -173,7 +173,9 @@ func (d *deps) steps() []depStep {
 		{"yt-dlp SABR build", func() bool { return exists(d.path("sabr-py/yt-dlp.zip")) }, func(c context.Context) error { _, err := d.updateSabr(c); return err }},
 		{"deno", func() bool { return exists(d.Deno()) }, d.installDeno},
 		{"ffmpeg", func() bool { return runtime.GOOS != "windows" || exists(d.Ffmpeg()) }, d.installFfmpeg},
+		{"CA certificates", func() bool { return runtime.GOOS != "windows" || exists(d.CACerts()) }, func(c context.Context) error { _, err := d.updateCACerts(c, true); return err }},
 		{"PO token server", d.bgutilOK, func(c context.Context) error { _, err := d.updateBgutil(c); return err }},
+		{"PO token server patch", d.bgutilPatched, d.repatchBgutil},
 	}
 }
 
@@ -223,7 +225,8 @@ func (d *deps) Update(ctx context.Context) (changed []string, err error) {
 	for _, u := range []struct {
 		name string
 		f    func(context.Context) (bool, error)
-	}{{"yt-dlp", d.updateYtDlp}, {"sabr", d.updateSabr}, {"bgutil", d.updateBgutil}} {
+	}{{"yt-dlp", d.updateYtDlp}, {"sabr", d.updateSabr}, {"bgutil", d.updateBgutil},
+		{"CA certificates", func(c context.Context) (bool, error) { return d.updateCACerts(c, false) }}} {
 		c, e := u.f(ctx)
 		if e != nil {
 			err = fmt.Errorf("%s: %w", u.name, e)
@@ -502,6 +505,38 @@ func (d *deps) installDeno(ctx context.Context) error {
 	return nil
 }
 
+// CA certificates (Windows): Mozilla's root certificates as curl.se publishes them, for the
+// proxy's Python (SSL_CERT_FILE). Python reads Windows' certificate store but can't make Windows
+// fetch a root it doesn't have yet, and a fresh Windows has few: Google's GTS roots arrive only
+// when a browser first needs them, so every YouTube lookup failed with CERTIFICATE_VERIFY_FAILED
+// on a fresh install (found in the Windows 10 test VM). Go and deno bring their own handling.
+const caURL = "https://curl.se/ca/cacert.pem"
+
+func (d *deps) CACerts() string { return d.path("cacert.pem") }
+
+// updateCACerts downloads the bundle when missing (force) or older than 30 days.
+func (d *deps) updateCACerts(ctx context.Context, force bool) (bool, error) {
+	if runtime.GOOS != "windows" {
+		return false, nil
+	}
+	if fi, err := os.Stat(d.CACerts()); err == nil && !force && time.Since(fi.ModTime()) < 30*24*time.Hour {
+		return false, nil
+	}
+	sums, err := getText(ctx, caURL+".sha256")
+	if err != nil {
+		return false, err
+	}
+	tmp := d.CACerts() + ".part"
+	defer os.Remove(tmp)
+	if err := d.download(ctx, caURL, tmp, "CA certificates"); err != nil {
+		return false, err
+	}
+	if err := verify(tmp, sumFor(sums, "cacert.pem")); err != nil {
+		return false, err
+	}
+	return true, os.Rename(tmp, d.CACerts())
+}
+
 func (d *deps) installFfmpeg(ctx context.Context) error {
 	sums, err := getText(ctx, ffmpegBase+"checksums.sha256")
 	if err != nil {
@@ -620,6 +655,19 @@ func (d *deps) updateBgutil(ctx context.Context) (bool, error) {
 // bgutilOK: the token server's packages resolve (a broken junction on Windows fails this too).
 func (d *deps) bgutilOK() bool {
 	return exists(filepath.Join(d.BgutilServer(), "node_modules", "express", "package.json"))
+}
+
+// bgutilPatched: our current patches are in the token server's source (an install from an older
+// app has only the first; vrvr-bgutil-patch.py adds the rest, idempotently).
+func (d *deps) bgutilPatched() bool {
+	b, err := os.ReadFile(filepath.Join(d.BgutilServer(), "src", "session_manager.ts"))
+	return err != nil || strings.Contains(string(b), "PATCH(vrvr throttle") // no source: the step above installs it
+}
+
+func (d *deps) repatchBgutil(ctx context.Context) error {
+	return d.swapBgutil(func() error {
+		return patchBgutil(d.Python(), filepath.Join(d.BgutilServer(), "src", "session_manager.ts"))
+	})
 }
 
 func (d *deps) denoInstall(ctx context.Context, dir string) error {

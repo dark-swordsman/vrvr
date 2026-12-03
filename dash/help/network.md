@@ -45,6 +45,7 @@ Linux uses Python and ffmpeg from your distribution.
 |---|---|---|
 | `www.python.org` | first start | the embeddable Python the proxy runs on (pinned version and SHA-256) |
 | `github.com` (`BtbN/FFmpeg-Builds`) | first start | ffmpeg (LGPL build), used by the restream, and its checksums |
+| `curl.se` | first start; then every 30 days | Mozilla's root certificates (`cacert.pem` and its SHA-256), so the proxy's Python can check YouTube's certificate even when Windows hasn't loaded Google's root yet |
 <!-- end -->
 
 ## Only when you click
@@ -58,6 +59,7 @@ Linux uses Python and ffmpeg from your distribution.
 ## Not contacted
 
 - No server of ours, no analytics, no crash reports. A bug report is only ever something you send yourself (Report a problem).
+- The token server runs a fresh challenge with YouTube at most once a minute, even when yt-dlp asks for one on every retry, and the 4K restream waits longer between retries (right away, then 5, 10, 20, 30 s), so a video YouTube keeps refusing isn't retried once a second.
 - deno's own update check is turned off (`DENO_NO_UPDATE_CHECK=1`); the app updates deno itself.
 - yt-dlp runs with `--ignore-config` and `--no-cache-dir`, and loads its YouTube challenge solver from its own files (no remote components).
 
