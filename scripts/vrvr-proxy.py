@@ -1175,6 +1175,22 @@ class HlsRelay:
 YOUTUBE = re.compile(r"^https?://([a-z0-9-]+\.)*(youtube\.com|youtu\.be|youtube-nocookie\.com)/", re.I)
 # Links that already point at media: VRChat's player opens them directly.
 MEDIA_EXT = re.compile(r"\.(mp4|m4v|webm|mkv|mov|m3u8|mpd|ts|flv|mp3|m4a|aac|ogg|opus|flac|wav)$", re.I)
+DROPBOX = re.compile(r"^(www\.)?dropbox\.com$", re.I)
+
+
+def dropbox_direct(url):
+    """A Dropbox share link to a media file, changed to answer with the file (raw=1).
+
+    As copied from Dropbox (dl=0) it answers with a web page, which the player can't open.
+    Any other URL comes back unchanged."""
+    parts = urllib.parse.urlsplit(url)
+    if not (DROPBOX.match(parts.hostname or "") and MEDIA_EXT.search(parts.path)):
+        return url
+    # The other parameters (rlkey is the link's access key) stay exactly as they were.
+    query = [q for q in parts.query.split("&") if q and q.split("=", 1)[0] not in ("dl", "raw")]
+    return urllib.parse.urlunsplit(parts._replace(query="&".join(query + ["raw=1"])))
+
+
 # Format selections for the non-SABR lookups, with VRChat's height cap. Without SABR YouTube's combined formats stop at 1080p
 # (H.264 HLS); the Unity player needs a progressive http MP4 (usually 360p).
 FORMAT_AVPRO = "(mp4/best)[height<=?{cap}][height>=?64][width>=?64]"
@@ -1423,11 +1439,15 @@ class Resolver:
         return None, "; ".join(notes)
 
     def resolve_other(self, url, fmt):
-        """Other sites, like VRChat's own yt-dlp: media links unchanged, the rest through yt-dlp."""
+        """Other sites, like VRChat's own yt-dlp: media links unchanged (Dropbox share links made direct),
+        the rest through yt-dlp."""
         parts = urllib.parse.urlsplit(url)
         if parts.scheme.lower() not in ("http", "https"):
             return url, "%s link passed through" % parts.scheme
         if MEDIA_EXT.search(parts.path):
+            direct = dropbox_direct(url)
+            if direct != url:
+                return direct, "Dropbox share link changed to the direct file"
             return url, "media link passed through"
         notes = []
         for f in ([fmt] if fmt else []) + [None]:

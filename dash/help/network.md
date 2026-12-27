@@ -18,7 +18,7 @@ Only when a world's video player loads a video.
 | any other video site (Twitch, Vimeo, SoundCloud, …) | a world plays a link that isn't YouTube and isn't a plain media file | the page, to find the media link, exactly as VRChat's own `yt-dlp.exe` would | yt-dlp, run by the proxy |
 | `www.youtube.com` (`/oembed`), `i.ytimg.com` | once per YouTube video shown in Now playing | its title, channel and thumbnail, fetched by the app (the page shows the thumbnail from the app, not from YouTube) | the app |
 
-Plain media links (`.mp4`, `.m3u8`, …) and `rtsp://`/`rtmp://` links are passed to VRChat's player unchanged; the proxy doesn't fetch them.
+Plain media links (`.mp4`, `.m3u8`, …) and `rtsp://`/`rtmp://` links are passed to VRChat's player unchanged; the proxy doesn't fetch them. The one exception is a Dropbox share link to a media file: it is changed to Dropbox's direct link (`raw=1`), because the link as copied opens a web page instead of the video. Players without this app still need the direct link.
 
 With **YouTube cookies** on, yt-dlp reads them from Firefox's files on your PC and sends them only to `www.youtube.com` (and YouTube's own hosts above). Nothing reads or sends cookies when the switch is off.
 

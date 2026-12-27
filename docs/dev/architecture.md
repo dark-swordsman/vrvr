@@ -9,7 +9,7 @@ VRChat's video players ask `Tools/yt-dlp.exe` for a playable link. The app repla
 - **restreams YouTube** (quality Auto, AVPro players) from its SABR stream as a seekable VOD HLS playlist of interleaved fMP4 fragments (VP9/H.264 + Opus, up to 2160p), at the player's resolution. Proton's media stack (winegstreamer) plays it smoothly, unlike YouTube's own MPEG-TS HLS. One `vrvr-sabr-worker.py` process per video runs yt-dlp's SABR client as a library.
 - falls back to **YouTube's own HLS** (up to 1080p) when the restream fails or with quality HLS only, relayed through the proxy with 90 s of read-ahead and duplicate requests for slow segments, then to **progressive MP4** (usually 360p).
 - **resolves YouTube** with yt-dlp nightly and a PO token server (bgutil), anonymously unless [cookies](#youtube-cookies) are on. Results are cached and only one lookup runs per URL at a time, so world players that retry in a loop don't trigger YouTube's rate limits.
-- passes **other sites** through yt-dlp, or unchanged when the link already points at media.
+- passes **other sites** through yt-dlp, or unchanged when the link already points at media (Dropbox share links to a media file get `raw=1`, so they answer with the file).
 
 The **app** (`cmd/vrvr`) is the front end: the dashboard (`dash/`) in a window, plus setup and repair. On Linux the work is done by systemd user units that keep running without the window; on Windows the app runs the programs itself while it's open.
 
